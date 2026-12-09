@@ -389,12 +389,16 @@ footer .brand span { color: var(--orange); }
 /* Your details form in the order sheet. */
 .cust-form { margin: 14px 20px 0; display: grid; gap: 10px; }
 .cust-form h3 { font-size: 15px; font-weight: 800; margin: 2px 0 0; }
-.cust-form input {
+.cust-form input,
+.cust-form select {
   width: 100%; background: var(--card); border: 1px solid var(--line);
   border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 14.5px; outline: none;
 }
-.cust-form input:focus { border-color: var(--orange); }
+.cust-form select option { background: var(--card); color: #fff; }
+.cust-form input:focus, .cust-form select:focus { border-color: var(--orange); }
 .cust-form input::placeholder { color: var(--muted-2); }
+.cust-form label { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.cust-form .form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-error { color: #ff8a7a; font-size: 13px; margin: 0; }
 
 /* Delivery address auto-suggestion dropdown (free OpenStreetMap). */
