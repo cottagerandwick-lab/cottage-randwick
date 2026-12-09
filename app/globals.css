@@ -233,10 +233,11 @@ img { display: block; max-width: 100%; }
 .dish-img { filter: saturate(1.08) contrast(1.04); }
 /* Cards */
 /* Popular Picks — original look: horizontal slider of vertical cards. */
-/* Popular Picks — combo-deal style cards (left text, right big photo),
-   stacked full-width, no slider. */
-.picks { display: grid; grid-template-columns: 1fr; gap: 14px; padding-bottom: 4px; }
-.picks .card { flex: none; }
+/* Popular Picks — combo-deal style cards in a horizontal row like the
+   slider, but it never slides on its own: swipe manually only. */
+.picks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.picks::-webkit-scrollbar { display: none; }
+.picks .deal { flex: 0 0 330px; width: 330px; scroll-snap-align: start; }
 .picks::-webkit-scrollbar { display: none; }
 .card {
   flex: 0 0 158px; background: #2b2724; border: 1px solid var(--line);
@@ -384,6 +385,17 @@ footer .brand span { color: var(--orange); }
 .totals div.total span:first-child { color: #fff; }
 .place-wrap { padding: 16px 20px 0; }
 .place-wrap .btn-primary { width: 100%; display: block; }
+
+/* Your details form in the order sheet. */
+.cust-form { margin: 14px 20px 0; display: grid; gap: 10px; }
+.cust-form h3 { font-size: 15px; font-weight: 800; margin: 2px 0 0; }
+.cust-form input {
+  width: 100%; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 14.5px; outline: none;
+}
+.cust-form input:focus { border-color: var(--orange); }
+.cust-form input::placeholder { color: var(--muted-2); }
+.form-error { color: #ff8a7a; font-size: 13px; margin: 0; }
 .confirm { padding: 22px 20px 0; text-align: center; }
 .confirm .tick { width: 64px; height: 64px; border-radius: 50%; background: var(--grad); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
 .confirm h2 { font-size: 22px; }

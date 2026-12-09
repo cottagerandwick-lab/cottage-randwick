@@ -185,9 +185,9 @@ function DishThumb({ dish, className }) {
 }
 
 const HERO_VIDEOS = [
+  { src: "/videos/shawarma-grill.mp4", label: "Shawarma grilling" },
   { src: "/videos/pizza-making.mp4", label: "Pizza making" },
   { src: "/videos/burger-grill.mp4", label: "Burger grilling" },
-  { src: "/videos/shawarma-grill.mp4", label: "Shawarma grilling" },
 ];
 
 const DEAL_DISH = {
@@ -321,6 +321,10 @@ export default function Home() {
   const [cart, setCart] = useState([]);
   const [favs, setFavs] = useState([]);
   const [fulfil, setFulfil] = useState("Dine-In");
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+  const [custAddress, setCustAddress] = useState("");
+  const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState("");
   const [activeNav, setActiveNav] = useState("home");
@@ -438,10 +442,26 @@ export default function Home() {
   }, []);
 
   const placeOrder = () => {
+    // Details first, then confirm: name + phone always; address for Delivery.
+    const name = custName.trim();
+    const phone = custPhone.trim();
+    const address = custAddress.trim();
+    if (!name || !phone) {
+      setFormError("Please enter your name and phone number.");
+      return;
+    }
+    if (fulfil === "Delivery" && !address) {
+      setFormError("Please enter your delivery address.");
+      return;
+    }
+    setFormError("");
     const number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
     const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
-    setConfirm({ number, lines: cart, fulfil, total });
+    setConfirm({ number, lines: cart, fulfil, total, name, phone, address });
     setCart([]);
+    setCustName("");
+    setCustPhone("");
+    setCustAddress("");
   };
 
   const nav = (id) => {
@@ -513,7 +533,7 @@ export default function Home() {
               key={HERO_VIDEOS[heroVideo].src}
               className={`hero-video${heroLeaving ? " leaving" : ""}`}
               src={HERO_VIDEOS[heroVideo].src}
-              poster="/images/hero-burger.jpg"
+              poster="/images/shawarma.jpg"
               autoPlay
               muted
               playsInline
@@ -983,6 +1003,14 @@ export default function Home() {
                   <p>
                     Order number <b style={{ color: "#fff" }}>{confirm.number}</b> · {confirm.fulfil}
                     <br />
+                    {confirm.name} · {confirm.phone}
+                    {confirm.fulfil === "Delivery" && confirm.address ? (
+                      <>
+                        <br />
+                        {confirm.address}
+                      </>
+                    ) : null}
+                    <br />
                     Please call the store on {STORE.phone} to confirm your order.
                   </p>
                   <div className="lines">
@@ -1052,6 +1080,39 @@ export default function Home() {
                   </div>
                   {cart.length > 0 ? (
                     <>
+                      {/* Your details — name + phone for Dine-In/Pickup,
+                          plus address for Delivery. Filled in first, then
+                          Place Order confirms the order. */}
+                      <div className="cust-form">
+                        <h3>Your details</h3>
+                        <input
+                          type="text"
+                          value={custName}
+                          onChange={(e) => setCustName(e.target.value)}
+                          placeholder="Your name"
+                          aria-label="Your name"
+                          autoComplete="name"
+                        />
+                        <input
+                          type="tel"
+                          value={custPhone}
+                          onChange={(e) => setCustPhone(e.target.value)}
+                          placeholder="Phone number"
+                          aria-label="Phone number"
+                          autoComplete="tel"
+                        />
+                        {fulfil === "Delivery" ? (
+                          <input
+                            type="text"
+                            value={custAddress}
+                            onChange={(e) => setCustAddress(e.target.value)}
+                            placeholder="Delivery address"
+                            aria-label="Delivery address"
+                            autoComplete="street-address"
+                          />
+                        ) : null}
+                        {formError ? <p className="form-error">{formError}</p> : null}
+                      </div>
                       <div className="totals">
                         <div>
                           <span>Subtotal</span>
