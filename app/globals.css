@@ -232,9 +232,9 @@ img { display: block; max-width: 100%; }
 .card-heart.saved { color: var(--orange); }
 .dish-img { filter: saturate(1.08) contrast(1.04); }
 /* Cards */
-/* Popular Picks — same combo-card list as the menu, no horizontal slider. */
-.picks { display: grid; grid-template-columns: 1fr; gap: 14px; padding-bottom: 4px; }
-.picks .card { flex: none; }
+/* Popular Picks — original look: horizontal slider of vertical cards. */
+.picks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.picks .card { flex: 0 0 264px; scroll-snap-align: start; }
 .picks .card .thumb { height: 190px; }
 .picks .card h3 { font-size: 16px; }
 .picks::-webkit-scrollbar { display: none; }

@@ -224,12 +224,10 @@ function Stars({ rating, reviews }) {
 
 /* Every product card is exactly like the Combo Deal card Faraz sent:
    dark left panel, flame kicker, two-tone name, price, orange Order Now
-   pill, big photo on the right, red circle badge. */
+   pill, big photo on the right. No red badge, no rating, no Bestseller tag. */
 function DishCard({ dish, onOpen, onQuickAdd }) {
   const cat = CATEGORIES.find((c) => c.id === dish.cat);
-  const isCombo = COMBO_DEALS.some((d) => d.id === dish.id);
   const words = dish.name.split(" ");
-  const badgeText = isCombo ? "COMBO" : dish.badge ? dish.badge.toUpperCase() : dish.rating.toFixed(1);
   return (
     <div
       className="deal product-deal"
@@ -242,7 +240,7 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
     >
       <div className="deal-text">
         <div className="kicker">
-          <Icon name="flame" size={14} /> {isCombo ? "Combo Deal" : cat?.label || dish.cat}
+          <Icon name="flame" size={14} /> {cat?.label || dish.cat}
         </div>
         <h3>
           {words.slice(0, 2).join(" ")}
@@ -255,7 +253,9 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
           className="btn-order"
           onClick={(e) => {
             e.stopPropagation();
-            onQuickAdd(dish);
+            // Order Now opens the product detail first — it does NOT
+            // add straight to the cart. The customer adds from the detail.
+            onOpen(dish);
           }}
         >
           <span>Order Now</span>
@@ -265,10 +265,50 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
       <div className="deal-img" aria-hidden="true">
         <DishThumb dish={dish} />
       </div>
-      <div className="off-badge combo" aria-label={badgeText}>
-        <b>{badgeText}</b>
-      </div>
     </div>
+  );
+}
+
+/* Popular Picks — back to the original look: horizontal slider, big photo
+   on top, heart, name, price left, orange square + button. No rating stars,
+   no Bestseller/Hot tag. */
+function PickCard({ dish, onOpen, onQuickAdd, isFav, onToggleFav }) {
+  return (
+    <button className="card" onClick={() => onOpen(dish)} type="button">
+      <div className="thumb">
+        <DishThumb dish={dish} />
+        <span
+          className={`card-heart${isFav ? " saved" : ""}`}
+          role="button"
+          aria-label={isFav ? `Remove ${dish.name} from favorites` : `Save ${dish.name} to favorites`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFav(dish);
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" />
+          </svg>
+        </span>
+      </div>
+      <div className="body">
+        <h3>{dish.name}</h3>
+        <div className="row">
+          <span className="price">{money(dish.price)}</span>
+          <span
+            className="add-btn"
+            role="button"
+            aria-label={`Add ${dish.name} to cart`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickAdd(dish);
+            }}
+          >
+            <span className="plus">+</span>
+          </span>
+        </div>
+      </div>
+    </button>
   );
 }
 
@@ -651,7 +691,7 @@ export default function Home() {
             </div>
             <div className="picks">
               {popular.map((d) => (
-                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
+                <PickCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} isFav={favs.some((f) => f.id === d.id)} onToggleFav={toggleFav} />
               ))}
             </div>
           </section>
@@ -845,11 +885,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="sheet-body">
-                {detail.badge ? (
-                  <span className={`badge ${detail.badge === "Hot" ? "hot" : "bestseller"}`}>{detail.badge}</span>
-                ) : null}
                 <h2>{detail.name}</h2>
-                <Stars rating={detail.rating} reviews={detail.reviews} />
                 <p className="desc">{detail.desc}</p>
                 <p className="desc">
                   <b style={{ color: "#fff" }}>{money(detailUnit)}</b> · {fulfil}
