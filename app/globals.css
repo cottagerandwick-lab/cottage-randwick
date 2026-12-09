@@ -106,9 +106,10 @@ img { display: block; max-width: 100%; }
 
 /* Category tiles — exactly as in the screenshot: square tiles, icon in a
    rounded square, label below; active tile is solid orange gradient. */
-.cats { display: flex; gap: 10px; padding: 18px 20px 4px; }
+.cats { display: flex; gap: 10px; padding: 18px 20px 4px; overflow-x: auto; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
 .cat {
-  flex: 1; min-width: 0; min-height: 86px; background: var(--card); border: 1px solid var(--line);
+  flex: 0 0 76px; min-width: 76px; min-height: 86px; background: var(--card); border: 1px solid var(--line);
   border-radius: 22px; padding: 12px 4px 11px; text-align: center;
   font-size: 12.5px; font-weight: 700; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -155,6 +156,7 @@ img { display: block; max-width: 100%; }
 }
 .deal .off-badge b { font-size: 17px; }
 .deal .off-badge span { font-size: 10px; letter-spacing: .08em; }
+.deal .off-badge.combo b { font-size: 12px; letter-spacing: .04em; }
 
 /* Real dish photos (original UI images in public/images/) */
 .dish-img { width: 100%; height: 100%; object-fit: cover; object-position: center; }

@@ -4,17 +4,17 @@ import { useCallback, useRef, useState } from "react";
 import {
   CATEGORIES,
   MENU,
-  DRINKS,
   POPULAR_IDS,
   FAVOURITE_IDS,
-  SIZES,
   EXTRAS,
+  COMBO_PRICE,
+  COMBO_NOTE,
   DEAL_PRICE,
   DELIVERY_FEE,
   STORE,
   money,
   dishById,
-  drinkAsDish,
+  sizePrice,
 } from "../lib/menu";
 
 /* ------------------------------------------------------------------ */
@@ -129,6 +129,21 @@ function Icon({ name, size = 20 }) {
           <path d="M8.5 9 8 4M12 9V3.5M15.5 9 16 4" />
         </svg>
       );
+    case "salad": // bowl with greens
+      return (
+        <svg {...common}>
+          <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+          <path d="M8 12c0-3 1.5-5 4-6M12 12c.5-2.5 2-4 3.5-4.5" />
+        </svg>
+      );
+    case "cake": // trilice cake slice
+      return (
+        <svg {...common}>
+          <path d="M4 13h16l-1.5 6.5h-13L4 13Z" />
+          <path d="M5 13c1-3 4-4.5 7-4.5S18 10 19 13" />
+          <path d="M12 8.5V6" />
+        </svg>
+      );
     case "close":
       return (
         <svg {...common}>
@@ -152,7 +167,16 @@ function DishThumb({ dish, className }) {
   if (dish.image) {
     return <img className={className || "dish-img"} src={dish.image} alt={dish.name} loading="lazy" />;
   }
-  const icon = dish.cat === "fries" ? "fries" : dish.cat === "drinks" ? "drink" : "menu";
+  const icon =
+    dish.cat === "fries"
+      ? "fries"
+      : dish.cat === "shakes"
+        ? "drink"
+        : dish.cat === "desserts"
+          ? "cake"
+          : dish.cat === "salads" || dish.cat === "dips"
+            ? "salad"
+            : "menu";
   return (
     <div className="tile-empty" aria-hidden="true">
       <Icon name={icon} size={34} />
@@ -169,7 +193,9 @@ const DEAL_DISH = {
   badge: null,
   cat: "burgers",
   image: "/images/combo-burger.webp",
-  desc: "Double Decker Burger Combo — Today's Deal, 25% OFF.",
+  sizes: [{ id: "combo", label: "Combo", price: DEAL_PRICE }],
+  combo: false,
+  desc: "Double Decker Double $18 + Make it a Combo $7 = $25. Regular chips + 375ml can or water.",
 };
 
 function Stars({ rating, reviews }) {
@@ -191,7 +217,9 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
         <h3>{dish.name}</h3>
         <Stars rating={dish.rating} reviews={dish.reviews} />
         <div className="row">
-          <span className="price">{money(dish.price)}</span>
+          <span className="price">
+            {dish.sizes && dish.sizes.length > 1 ? `from ${money(dish.price)}` : money(dish.price)}
+          </span>
           <span
             className="add-btn"
             role="button"
@@ -222,9 +250,10 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [activeNav, setActiveNav] = useState("home");
 
-  // Detail-sheet state (BBQ Bacon Burger screen etc.)
-  const [size, setSize] = useState("regular");
-  const [extras, setExtras] = useState(() => EXTRAS.filter((e) => e.on).map((e) => e.id));
+  // Detail-sheet state — sizes come from the dish itself (real menu sizes)
+  const [size, setSize] = useState(null);
+  const [combo, setCombo] = useState(false);
+  const [extras, setExtras] = useState([]);
   const [qty, setQty] = useState(1);
 
   const scrollRef = useRef(null);
@@ -243,11 +272,11 @@ export default function Home() {
 
   const scrollTo = (ref) => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const addLine = useCallback((dish, sizeId, extraIds, q, unit) => {
-    const key = `${dish.id}|${sizeId}|${extraIds.join("+")}`;
-    const sizeLabel = SIZES.find((s) => s.id === sizeId)?.label || "Regular";
+  const addLine = useCallback((dish, sizeId, extraIds, q, unit, comboOn) => {
+    const key = `${dish.id}|${sizeId}|${extraIds.join("+")}|${comboOn ? "combo" : ""}`;
+    const sizeLabel = (dish.sizes || []).find((s) => s.id === sizeId)?.label || "";
     const extraLabels = extraIds.map((id) => EXTRAS.find((e) => e.id === id)?.label).filter(Boolean);
-    const label = `${dish.name} · ${sizeLabel}${extraLabels.length ? ` · ${extraLabels.join(", ")}` : ""}`;
+    const label = `${dish.name}${sizeLabel ? ` · ${sizeLabel}` : ""}${comboOn ? " · Combo" : ""}${extraLabels.length ? ` · ${extraLabels.join(", ")}` : ""}`;
     setCart((prev) => {
       const i = prev.findIndex((l) => l.key === key);
       if (i >= 0) {
@@ -261,29 +290,30 @@ export default function Home() {
 
   const quickAdd = useCallback(
     (dish) => {
-      const d = dish.isDrink ? drinkAsDish(dish) : dish;
-      addLine(d, "regular", [], 1, d.price);
-      showToast(`Added to order · ${d.name}`);
+      const first = (dish.sizes || [])[0];
+      addLine(dish, first ? first.id : "", [], 1, dish.price, false);
+      showToast(`Added to order · ${dish.name}`);
     },
     [addLine, showToast]
   );
 
   const openDetail = (dish) => {
     setDetail(dish);
-    setSize("regular");
-    setExtras(EXTRAS.filter((e) => e.on).map((e) => e.id));
+    setSize((dish.sizes || [])[0]?.id || "");
+    setCombo(false);
+    setExtras([]);
     setQty(1);
   };
 
   const detailUnit = detail
-    ? detail.price +
-      (SIZES.find((s) => s.id === size)?.add || 0) +
+    ? sizePrice(detail, size) +
+      (combo && detail.combo ? COMBO_PRICE : 0) +
       extras.reduce((s, id) => s + (EXTRAS.find((e) => e.id === id)?.add || 0), 0)
     : 0;
 
   const handleDetailAdd = () => {
     if (!detail) return;
-    addLine(detail, size, extras, qty, detailUnit);
+    addLine(detail, size, extras, qty, detailUnit, combo && detail.combo);
     setDetail(null);
     setConfirm(null);
     setSheet("orders");
@@ -338,12 +368,11 @@ export default function Home() {
   };
 
   const q = query.trim().toLowerCase();
-  const visibleMenu =
-    category === "drinks"
-      ? DRINKS.filter((d) => !q || d.name.toLowerCase().includes(q)).map((d) => ({ ...d, isDrink: true }))
-      : MENU.filter(
-          (d) => d.cat === category && (!q || d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
-        );
+  // Strict category filter: tapping a tile shows ONLY that category's
+  // dishes in Our Menu — no mixed dishes from other categories.
+  const visibleMenu = MENU.filter(
+    (d) => d.cat === category && (!q || d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
+  );
   const popular = POPULAR_IDS.map(dishById).filter(Boolean);
   const favourites = FAVOURITE_IDS.map(dishById).filter(Boolean);
   const fulfilIcons = { "Dine-In": "cloche", Pickup: "bag", Delivery: "truck" };
@@ -461,7 +490,7 @@ export default function Home() {
                   type="button"
                   className="btn-order"
                   onClick={() => {
-                    addLine(DEAL_DISH, "regular", [], 1, DEAL_PRICE);
+                    addLine(DEAL_DISH, "combo", [], 1, DEAL_PRICE, false);
                     setConfirm(null);
                     setSheet("orders");
                     setActiveNav("orders");
@@ -474,9 +503,8 @@ export default function Home() {
               <div className="deal-img" aria-hidden="true">
                 <img src="/images/combo-burger.webp" alt="Double Decker Burger Combo" />
               </div>
-              <div className="off-badge" aria-label="25 percent off">
-                <b>25%</b>
-                <span>OFF</span>
+              <div className="off-badge combo" aria-label="Combo deal">
+                <b>COMBO</b>
               </div>
             </div>
           </section>
@@ -508,20 +536,6 @@ export default function Home() {
             </p>
             {visibleMenu.length === 0 ? (
               <p className="empty">No dishes match “{query}” in this category. Try another category or clear the search.</p>
-            ) : category === "drinks" ? (
-              visibleMenu.map((d) => (
-                <div className="drink-row" key={d.id}>
-                  <span className="dot" />
-                  <div className="info">
-                    <b>{d.name}</b>
-                    <span>{d.note}</span>
-                  </div>
-                  <span className="price">{money(d.price)}</span>
-                  <button className="add-btn" type="button" aria-label={`Add ${d.name}`} onClick={() => quickAdd(d)}>
-                    <span className="plus">+</span>
-                  </button>
-                </div>
-              ))
             ) : (
               <div className="grid">
                 {visibleMenu.map((d) => (
@@ -542,10 +556,6 @@ export default function Home() {
                 <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
               ))}
             </div>
-            <p className="proposal-note">
-              * Lamb Kebab Plate ($18.90) and Beef Pepperoni Pizza ($19.90) are proposed prices — not yet confirmed
-              by the store. Chicken Shawarma $14.90 is the verified price.
-            </p>
           </section>
 
           {/* Visit Our Store */}
@@ -666,7 +676,7 @@ export default function Home() {
 
         {toast ? <div className="toast">{toast}</div> : null}
 
-        {/* Detail screen — BBQ Bacon Burger etc. */}
+        {/* Detail screen */}
         {detail ? (
           <>
             <div className="sheet-backdrop" onClick={() => setDetail(null)} />
@@ -707,12 +717,13 @@ export default function Home() {
                 <Stars rating={detail.rating} reviews={detail.reviews} />
                 <p className="desc">{detail.desc}</p>
                 <p className="desc">
-                  <b style={{ color: "#fff" }}>{money(detail.price)}</b> · {fulfil}
+                  <b style={{ color: "#fff" }}>{money(detailUnit)}</b> · {fulfil}
+                  {detail.sizes && detail.sizes.length > 1 ? ` · from ${money(detail.price)}` : ""}
                 </p>
 
                 <h4>Size</h4>
                 <div className="size-pills">
-                  {SIZES.map((s) => (
+                  {(detail.sizes || []).map((s) => (
                     <button
                       key={s.id}
                       type="button"
@@ -720,12 +731,35 @@ export default function Home() {
                       onClick={() => setSize(s.id)}
                     >
                       <span>
-                        {s.label}
-                        {s.add ? ` +${money(s.add)}` : ""}
+                        {s.label} · {money(s.price)}
                       </span>
                     </button>
                   ))}
                 </div>
+
+                {detail.combo ? (
+                  <>
+                    <h4>Combo</h4>
+                    <div className="toggle-row">
+                      <div>
+                        Make it a Combo <span>+{money(COMBO_PRICE)}</span>
+                        <br />
+                        <span style={{ fontSize: 12 }}>{COMBO_NOTE.replace("Make it a Combo +$7 — ", "")}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={`toggle${combo ? " on" : ""}`}
+                        aria-label="Make it a Combo"
+                        aria-pressed={combo}
+                        onClick={() => setCombo((v) => !v)}
+                      />
+                    </div>
+                  </>
+                ) : null}
+
+                {["shawarma", "rolls", "plates"].includes(detail.cat) ? (
+                  <p className="desc">Choice of sauce: Garlic, Mint, BBQ, Chilli.</p>
+                ) : null}
 
                 <h4>Extras</h4>
                 {EXTRAS.map((e) => (
