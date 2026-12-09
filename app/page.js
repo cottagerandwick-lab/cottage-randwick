@@ -691,7 +691,7 @@ export default function Home() {
             </div>
             <div className="picks">
               {popular.map((d) => (
-                <PickCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} isFav={favs.some((f) => f.id === d.id)} onToggleFav={toggleFav} />
+                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
               ))}
             </div>
           </section>
