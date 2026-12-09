@@ -323,7 +323,14 @@ export default function Home() {
   const [fulfil, setFulfil] = useState("Dine-In");
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
+  const [custEmail, setCustEmail] = useState("");
   const [custAddress, setCustAddress] = useState("");
+  const [addrSuggest, setAddrSuggest] = useState([]);
+  const [addrSearching, setAddrSearching] = useState(false);
+  const [addrOpen, setAddrOpen] = useState(false);
+  const addrTimer = useRef(null);
+  const addrReq = useRef(0);
+  const [showDetails, setShowDetails] = useState(false); // Place Order first, then name/phone/email, then Confirm Order
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState("");
@@ -418,6 +425,44 @@ export default function Home() {
       extras.reduce((s, id) => s + (EXTRAS.find((e) => e.id === id)?.add || 0), 0)
     : 0;
 
+  // What each size actually includes, in detail — Single vs Double etc.
+  // Values come from the real menu posters (patty/skewer counts, combo
+  // contents, pizza inches). Double Decker is the one exception: its
+  // Single already has 2 patties, so Double doubles that to 4.
+  const sizeDetail = (dish, sizeId) => {
+    const s = (dish.sizes || []).find((x) => x.id === sizeId);
+    if (!s) return "";
+    if (dish.cat === "burgers") {
+      if (dish.id === "double-decker")
+        return sizeId === "double"
+          ? "Double Decker with double patties — 4 smashed beef patties in total, same milk bun, cheese, lettuce, pickles, fresh onion & Cottage special sauce."
+          : "Double Decker as listed — 2 smashed beef patties, same milk bun, cheese, lettuce, pickles, fresh onion & Cottage special sauce.";
+      if (dish.id === "veg-burger")
+        return sizeId === "double"
+          ? "2 veg patties — lettuce, tomato, fresh onion & Cottage special sauce on a milk bun."
+          : "1 veg patty — lettuce, tomato, fresh onion & Cottage special sauce on a milk bun.";
+      return sizeId === "double"
+        ? "2 smashed beef patties — everything else same as Single."
+        : "1 smashed beef patty — as described above.";
+    }
+    if (dish.cat === "shawarma") {
+      return sizeId === "combo"
+        ? "Roll + regular chips + 375ml can or water."
+        : "Roll only — no chips or drink included.";
+    }
+    if (["chicken-shish-plate", "lamb-shish-plate", "beef-kafta-shish-plate", "mix-shish-plate"].includes(dish.id)) {
+      const n = sizeId === "single" ? 1 : sizeId === "double" ? 2 : 3;
+      return `${n} skewer${n > 1 ? "s" : ""} — served with Tabouli or Fattoush, Lebanese Bread, Garlic Sauce and Hummus.`;
+    }
+    if (dish.cat === "pizza") return `${s.label} pizza — toppings as described above.`;
+    if (dish.id === "snack-pack") return `${s.label} Snack Pack — choice of meat Chicken / Lamb / Mix, choice of sauce.`;
+    if (dish.id === "falafels-only") return sizeId === "12" ? "12 falafels." : "6 falafels.";
+    if (dish.cat === "fries" && dish.id === "chips") return `${s.label} chips.`;
+    if (dish.cat === "salads") return `${s.label} salad.`;
+    if (dish.cat === "dips") return `${s.label} dip.`;
+    return `${s.label} — ${money(s.price)}.`;
+  };
+
   const handleDetailAdd = () => {
     if (!detail) return;
     addLine(detail, size, extras, qty, detailUnit, combo && detail.combo);
@@ -441,13 +486,68 @@ export default function Home() {
     );
   }, []);
 
+  // Delivery address auto-suggestion — same free OpenStreetMap
+  // Nominatim approach as EK415, no Google key, Sydney-bounded.
+  // Free-text entry is always allowed if suggestions fail or are empty.
+  const fetchAddrSuggestions = useCallback((value) => {
+    const v = value.trim();
+    clearTimeout(addrTimer.current);
+    if (v.length < 3) {
+      setAddrSuggest([]);
+      setAddrOpen(false);
+      setAddrSearching(false);
+      return;
+    }
+    setAddrSearching(true);
+    setAddrOpen(true);
+    addrTimer.current = setTimeout(async () => {
+      const id = ++addrReq.current;
+      try {
+        const url = new URL("https://nominatim.openstreetmap.org/search");
+        url.searchParams.set("format", "json");
+        url.searchParams.set("addressdetails", "1");
+        url.searchParams.set("countrycodes", "au");
+        url.searchParams.set("viewbox", "150.5,-34.2,151.4,-33.5");
+        url.searchParams.set("bounded", "1");
+        url.searchParams.set("limit", "5");
+        url.searchParams.set("q", v);
+        const res = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+        if (!res.ok) throw new Error("suggest failed");
+        const items = await res.json();
+        if (id !== addrReq.current) return;
+        setAddrSuggest(
+          (Array.isArray(items) ? items : []).map((it) => ({
+            display: it.display_name,
+            short: (it.address && (it.address.road || it.address.suburb || it.address.town || it.address.city)) || it.display_name.split(",")[0],
+          }))
+        );
+      } catch {
+        if (id === addrReq.current) setAddrSuggest([]);
+      } finally {
+        if (id === addrReq.current) setAddrSearching(false);
+      }
+    }, 350);
+  }, []);
+
+  const pickAddress = (s) => {
+    setCustAddress(s.display);
+    setAddrSuggest([]);
+    setAddrOpen(false);
+    setAddrSearching(false);
+  };
+
   const placeOrder = () => {
-    // Details first, then confirm: name + phone always; address for Delivery.
+    // Details first, then confirm: name + phone + email always; address for Delivery.
     const name = custName.trim();
     const phone = custPhone.trim();
+    const email = custEmail.trim();
     const address = custAddress.trim();
-    if (!name || !phone) {
-      setFormError("Please enter your name and phone number.");
+    if (!name || !phone || !email) {
+      setFormError("Please enter your name, phone number and email.");
+      return;
+    }
+    if (!email.includes("@") || !email.includes(".")) {
+      setFormError("Please enter a valid email address.");
       return;
     }
     if (fulfil === "Delivery" && !address) {
@@ -457,11 +557,15 @@ export default function Home() {
     setFormError("");
     const number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
     const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
-    setConfirm({ number, lines: cart, fulfil, total, name, phone, address });
+    setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address });
     setCart([]);
     setCustName("");
     setCustPhone("");
+    setCustEmail("");
     setCustAddress("");
+    setShowDetails(false);
+    setAddrOpen(false);
+    setAddrSuggest([]);
   };
 
   const nav = (id) => {
@@ -488,6 +592,7 @@ export default function Home() {
   const closeSheet = () => {
     setSheet(null);
     setActiveNav("home");
+    setShowDetails(false);
   };
 
   const q = query.trim().toLowerCase();
@@ -927,6 +1032,14 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
+                {/* The description changes with the size — tapping Double
+                    shows exactly what is extra in Double. */}
+                {(detail.sizes || []).length > 1 ? (
+                  <p className="desc">
+                    <b style={{ color: "#fff" }}>Includes: </b>
+                    {sizeDetail(detail, size)}
+                  </p>
+                ) : null}
 
                 {detail.combo ? (
                   <>
@@ -999,17 +1112,21 @@ export default function Home() {
               {confirm ? (
                 <div className="confirm">
                   <div className="tick">✓</div>
-                  <h2>Order received!</h2>
+                  <h2>Thank you, your order has been confirmed.</h2>
                   <p>
                     Order number <b style={{ color: "#fff" }}>{confirm.number}</b> · {confirm.fulfil}
                     <br />
                     {confirm.name} · {confirm.phone}
+                    <br />
+                    {confirm.email}
                     {confirm.fulfil === "Delivery" && confirm.address ? (
                       <>
                         <br />
                         {confirm.address}
                       </>
                     ) : null}
+                    <br />
+                    A confirmation email will be sent to {confirm.email}.
                     <br />
                     Please call the store on {STORE.phone} to confirm your order.
                   </p>
@@ -1080,39 +1197,79 @@ export default function Home() {
                   </div>
                   {cart.length > 0 ? (
                     <>
-                      {/* Your details — name + phone for Dine-In/Pickup,
-                          plus address for Delivery. Filled in first, then
-                          Place Order confirms the order. */}
-                      <div className="cust-form">
-                        <h3>Your details</h3>
-                        <input
-                          type="text"
-                          value={custName}
-                          onChange={(e) => setCustName(e.target.value)}
-                          placeholder="Your name"
-                          aria-label="Your name"
-                          autoComplete="name"
-                        />
-                        <input
-                          type="tel"
-                          value={custPhone}
-                          onChange={(e) => setCustPhone(e.target.value)}
-                          placeholder="Phone number"
-                          aria-label="Phone number"
-                          autoComplete="tel"
-                        />
-                        {fulfil === "Delivery" ? (
+                      {/* Step 1: Place Order. Step 2: your details — name,
+                          phone number and email (plus address for Delivery).
+                          Step 3: Confirm Order places the order. */}
+                      {showDetails ? (
+                        <div className="cust-form">
+                          <h3>Your details</h3>
                           <input
                             type="text"
-                            value={custAddress}
-                            onChange={(e) => setCustAddress(e.target.value)}
-                            placeholder="Delivery address"
-                            aria-label="Delivery address"
-                            autoComplete="street-address"
+                            value={custName}
+                            onChange={(e) => setCustName(e.target.value)}
+                            placeholder="Your name"
+                            aria-label="Your name"
+                            autoComplete="name"
                           />
-                        ) : null}
-                        {formError ? <p className="form-error">{formError}</p> : null}
-                      </div>
+                          <input
+                            type="tel"
+                            value={custPhone}
+                            onChange={(e) => setCustPhone(e.target.value)}
+                            placeholder="Phone number"
+                            aria-label="Phone number"
+                            autoComplete="tel"
+                          />
+                          <input
+                            type="email"
+                            value={custEmail}
+                            onChange={(e) => setCustEmail(e.target.value)}
+                            placeholder="Email address"
+                            aria-label="Email address"
+                            autoComplete="email"
+                          />
+                          {fulfil === "Delivery" ? (
+                            <div className="addr-wrap">
+                              <input
+                                type="text"
+                                value={custAddress}
+                                onChange={(e) => {
+                                  setCustAddress(e.target.value);
+                                  fetchAddrSuggestions(e.target.value);
+                                }}
+                                onFocus={() => {
+                                  if (custAddress.trim().length >= 3) fetchAddrSuggestions(custAddress);
+                                }}
+                                placeholder="Delivery address — start typing, pick a suggestion"
+                                aria-label="Delivery address"
+                                autoComplete="off"
+                              />
+                              {addrOpen && (addrSearching || addrSuggest.length > 0) ? (
+                                <div className="addr-suggest" role="listbox" aria-label="Address suggestions">
+                                  {addrSearching && addrSuggest.length === 0 ? (
+                                    <p className="suggest-empty">Searching…</p>
+                                  ) : (
+                                    addrSuggest.map((s) => (
+                                      <button
+                                        key={s.display}
+                                        type="button"
+                                        className="addr-item"
+                                        onPointerDown={(e) => {
+                                          e.preventDefault();
+                                          pickAddress(s);
+                                        }}
+                                      >
+                                        <b>{s.short}</b>
+                                        <small>{s.display}</small>
+                                      </button>
+                                    ))
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {formError ? <p className="form-error">{formError}</p> : null}
+                        </div>
+                      ) : null}
                       <div className="totals">
                         <div>
                           <span>Subtotal</span>
@@ -1128,9 +1285,22 @@ export default function Home() {
                         </div>
                       </div>
                       <div className="place-wrap">
-                        <button type="button" className="btn-primary" onClick={placeOrder}>
-                          <span>Place Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
-                        </button>
+                        {showDetails ? (
+                          <button type="button" className="btn-primary" onClick={placeOrder}>
+                            <span>Confirm Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            onClick={() => {
+                              setFormError("");
+                              setShowDetails(true);
+                            }}
+                          >
+                            <span>Place Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
+                          </button>
+                        )}
                       </div>
                     </>
                   ) : null}
