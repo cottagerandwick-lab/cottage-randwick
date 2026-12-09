@@ -184,6 +184,12 @@ function DishThumb({ dish, className }) {
   );
 }
 
+const HERO_VIDEOS = [
+  { src: "/videos/pizza-making.mp4", label: "Pizza making" },
+  { src: "/videos/burger-grill.mp4", label: "Burger grilling" },
+  { src: "/videos/shawarma-grill.mp4", label: "Shawarma grilling" },
+];
+
 const DEAL_DISH = {
   id: "deal-double-decker",
   name: "Double Decker Burger Combo",
@@ -258,6 +264,8 @@ export default function Home() {
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState("");
   const [activeNav, setActiveNav] = useState("home");
+  // Hero background making videos: pizza -> burger -> shawarma, muted, no sound.
+  const [heroVideo, setHeroVideo] = useState(0);
 
   // Detail-sheet state — sizes come from the dish itself (real menu sizes)
   const [size, setSize] = useState(null);
@@ -429,8 +437,22 @@ export default function Home() {
         </header>
 
         <main className="scroll" ref={scrollRef}>
-          {/* Hero — exactly as in the screenshot */}
+          {/* Hero — making videos in the background, muted, looping through pizza / burger / shawarma */}
           <section className="hero">
+            <video
+              key={HERO_VIDEOS[heroVideo].src}
+              className="hero-video"
+              src={HERO_VIDEOS[heroVideo].src}
+              poster="/images/hero-burger.jpg"
+              autoPlay
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={HERO_VIDEOS[heroVideo].label}
+              onEnded={() => setHeroVideo((v) => (v + 1) % HERO_VIDEOS.length)}
+            />
+            <div className="hero-overlay" aria-hidden="true" />
+            <div className="hero-content">
             <p className="welcome">
               Welcome to <b>Cottage Randwick</b>
             </p>
@@ -443,6 +465,7 @@ export default function Home() {
               Arabic shawarma, smashed burgers &amp; grilled favourites from our kitchen at{" "}
               <b>136 Avoca Street, Randwick</b>.
             </p>
+            </div>
           </section>
 
           {/* Dine-In / Pickup / Delivery */}
