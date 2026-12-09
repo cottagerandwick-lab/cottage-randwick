@@ -214,27 +214,39 @@ const COMBO_DEALS = [
 ];
 
 function Stars({ rating, reviews }) {
+  const count = reviews >= 1000 ? `${(reviews / 1000).toFixed(1)}K` : `${reviews}`;
   return (
     <div className="stars">
-      <span className="gold">★</span> {rating.toFixed(1)} ({reviews})
+      <span className="gold">★</span> <b>{rating.toFixed(1)}</b> <span className="count">({count})</span>
     </div>
   );
 }
 
-function DishCard({ dish, onOpen, onQuickAdd }) {
+function DishCard({ dish, onOpen, onQuickAdd, isFav, onToggleFav }) {
   return (
     <button className="card" onClick={() => onOpen(dish)} type="button">
       <div className="thumb">
         <DishThumb dish={dish} />
+        <span
+          className={`card-heart${isFav ? " saved" : ""}`}
+          role="button"
+          aria-label={isFav ? `Remove ${dish.name} from favorites` : `Save ${dish.name} to favorites`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFav(dish);
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" />
+          </svg>
+        </span>
       </div>
       <div className="body">
         {dish.badge ? <span className={`badge ${dish.badge === "Hot" ? "hot" : "bestseller"}`}>{dish.badge}</span> : null}
         <h3>{dish.name}</h3>
         <Stars rating={dish.rating} reviews={dish.reviews} />
         <div className="row">
-          <span className="price">
-            {dish.sizes && dish.sizes.length > 1 ? `from ${money(dish.price)}` : money(dish.price)}
-          </span>
+          <span className="price">{money(dish.price)}</span>
           <span
             className="add-btn"
             role="button"
@@ -270,11 +282,11 @@ export default function Home() {
   const heroNext = () => {
     if (heroLeaving) return;
     setHeroLeaving(true);
-    // Old video slides out to the left first; only then the next one slides in from the right.
+    // Fast, sharp professional transition: old video exits quickly, next one snaps in.
     setTimeout(() => {
       setHeroVideo((v) => (v + 1) % HERO_VIDEOS.length);
       setHeroLeaving(false);
-    }, 650);
+    }, 350);
   };
 
   // Detail-sheet state — sizes come from the dish itself (real menu sizes)
@@ -595,7 +607,7 @@ export default function Home() {
             </div>
             <div className="picks">
               {popular.map((d) => (
-                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
+                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} isFav={favs.some((f) => f.id === d.id)} onToggleFav={toggleFav} />
               ))}
             </div>
           </section>
@@ -614,7 +626,7 @@ export default function Home() {
             ) : (
               <div className="grid">
                 {visibleMenu.map((d) => (
-                  <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
+                  <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} isFav={favs.some((f) => f.id === d.id)} onToggleFav={toggleFav} />
                 ))}
               </div>
             )}
@@ -628,7 +640,7 @@ export default function Home() {
             <p className="section-sub">The dishes Randwick comes back for — dine-in, pickup or delivery.</p>
             <div className="grid">
               {favourites.map((d) => (
-                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
+                <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} isFav={favs.some((f) => f.id === d.id)} onToggleFav={toggleFav} />
               ))}
             </div>
           </section>
