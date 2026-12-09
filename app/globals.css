@@ -216,7 +216,7 @@ img { display: block; max-width: 100%; }
   flex: 0 0 158px; background: #2b2724; border: 1px solid var(--line);
   border-radius: 22px; overflow: hidden; text-align: left; padding-bottom: 14px;
 }
-.grid .card .thumb { height: 210px; overflow: hidden; }
+.grid .card .thumb { height: 140px; overflow: hidden; }
 .card .thumb { height: 190px; overflow: hidden; }
 .card .thumb img, .card .thumb .tile-empty { height: 100%; }
 .card .body { padding: 12px 14px 0; }
@@ -242,8 +242,13 @@ img { display: block; max-width: 100%; }
   display: grid; place-items: center;
 }
 .add-btn .plus { display: block; line-height: 0; transform: translateY(-1px); }
-.grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid .card { flex: none; }
+.grid .card .body { padding: 10px 10px 0; }
+.grid .card h3 { font-size: 13.5px; }
+.grid .card .stars { font-size: 11.5px; }
+.grid .card .price { font-size: 15px; }
+.grid .card .add-btn { width: 34px; height: 34px; min-width: 34px; border-radius: 10px; font-size: 20px; }
 .drink-row {
   display: flex; align-items: center; gap: 12px;
   background: var(--card); border: 1px solid var(--line);
