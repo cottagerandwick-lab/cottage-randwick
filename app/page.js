@@ -266,6 +266,9 @@ export default function Home() {
   const [qty, setQty] = useState(1);
 
   const scrollRef = useRef(null);
+
+
+
   const dealsRef = useRef(null);
   // Combo Deals slider (top): every 3.5s slide one deal, wrap to start.
   // Popular Picks has NO auto-slider, as Faraz asked.
@@ -407,8 +410,8 @@ export default function Home() {
           <button className="icon-btn" aria-label="Open menu" onClick={() => setDrawer(true)} type="button">
             <Icon name="menu" size={19} />
           </button>
-          <div className="top-logo" aria-label="Cottage Randwick logo">
-            <img src="/images/logo.png" alt="Cottage Randwick" />
+          <div className="top-logo" aria-label="Cottage Randwick">
+            <span className="logo-text">COTTAGE <b>RANDWICK</b></span>
           </div>
           <button
             className="icon-btn cart-btn"
