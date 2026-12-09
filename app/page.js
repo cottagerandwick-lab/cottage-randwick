@@ -433,6 +433,8 @@ export default function Home() {
     const s = (dish.sizes || []).find((x) => x.id === sizeId);
     if (!s) return "";
     if (dish.cat === "burgers") {
+      if (dish.id === "chicken-royale" || dish.id === "fried-chicken-burger")
+        return "As described above.";
       if (dish.id === "double-decker")
         return sizeId === "double"
           ? "Double Decker with double patties — 4 smashed beef patties in total, same milk bun, cheese, lettuce, pickles, fresh onion & Cottage special sauce."
@@ -1033,11 +1035,14 @@ export default function Home() {
                   ))}
                 </div>
                 {/* The description changes with the size — tapping Double
-                    shows exactly what is extra in Double. */}
-                {(detail.sizes || []).length > 1 ? (
+                    shows exactly what is extra in Double. Also shown for
+                    single-size dishes that offer Make it a Combo, so the
+                    whole menu has a live Includes line. */}
+                {(detail.sizes || []).length > 1 || detail.combo ? (
                   <p className="desc">
                     <b style={{ color: "#fff" }}>Includes: </b>
                     {sizeDetail(detail, size)}
+                    {combo && detail.combo ? " Plus Combo: regular chips + 375ml can or water." : ""}
                   </p>
                 ) : null}
 
