@@ -17,6 +17,149 @@ import {
   drinkAsDish,
 } from "../lib/menu";
 
+/* ------------------------------------------------------------------ */
+/* Unique look: one set of inline SVG line icons, stroke currentColor, */
+/* 1.8px, orange/white palette only. No colourful emoji anywhere.      */
+/* ------------------------------------------------------------------ */
+function Icon({ name, size = 20 }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true",
+  };
+  switch (name) {
+    case "home":
+      return (
+        <svg {...common}>
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V21h14V9.5" />
+          <path d="M9.5 21v-6h5v6" />
+        </svg>
+      );
+    case "menu": // fork and knife
+      return (
+        <svg {...common}>
+          <path d="M7 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3" />
+          <path d="M9 3v18" />
+          <path d="M17 3c-1.5 1.5-2 4-2 6 0 1.5 1 2 2 2v10" />
+        </svg>
+      );
+    case "bag": // shopping bag — Orders / Pickup
+      return (
+        <svg {...common}>
+          <path d="M5 8h14l-1.2 12.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8Z" />
+          <path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" />
+        </svg>
+      );
+    case "heart":
+      return (
+        <svg {...common}>
+          <path d="M12 20.5S3.5 15.5 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.9-8.5 10.9-8.5 10.9Z" />
+        </svg>
+      );
+    case "cloche": // Dine-In — serving dome
+      return (
+        <svg {...common}>
+          <path d="M4 17a8 8 0 0 1 16 0" />
+          <path d="M2.5 17h19" />
+          <path d="M12 9V7.5" />
+          <circle cx="12" cy="6.5" r="1" />
+        </svg>
+      );
+    case "truck": // Delivery
+      return (
+        <svg {...common}>
+          <path d="M2.5 6h12v10h-12z" />
+          <path d="M14.5 10h4l3 3.5V16h-7" />
+          <circle cx="7" cy="18" r="1.8" />
+          <circle cx="17.5" cy="18" r="1.8" />
+        </svg>
+      );
+    case "search":
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m16 16 4.5 4.5" />
+        </svg>
+      );
+    case "sliders":
+      return (
+        <svg {...common}>
+          <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="10" cy="17" r="2" />
+        </svg>
+      );
+    case "phone":
+      return (
+        <svg {...common}>
+          <path d="M5 4h4l1.5 4.5L8 10.5a12 12 0 0 0 5.5 5.5l2-2.5L20 15v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+        </svg>
+      );
+    case "mail":
+      return (
+        <svg {...common}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3.5 7 8.5 6 8.5-6" />
+        </svg>
+      );
+    case "flame":
+      return (
+        <svg {...common}>
+          <path d="M12 3s5.5 4.5 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-5 .3 1.2 1 2 2 2.5C10 7.5 11 5 12 3Z" />
+        </svg>
+      );
+    case "drink":
+      return (
+        <svg {...common}>
+          <path d="M6 4h12l-1.5 16h-9L6 4Z" />
+          <path d="m13 4 2.5-2.5" />
+        </svg>
+      );
+    case "fries":
+      return (
+        <svg {...common}>
+          <path d="M7 9h10l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H9.7a1.5 1.5 0 0 1-1.5-1.3L7 9Z" />
+          <path d="M8.5 9 8 4M12 9V3.5M15.5 9 16 4" />
+        </svg>
+      );
+    case "close":
+      return (
+        <svg {...common}>
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      );
+    case "back":
+      return (
+        <svg {...common}>
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+/* Photo for a dish, or a plain dark tile with a single-colour line icon
+   when the dish has no original photo. Never an emoji, never AI. */
+function DishThumb({ dish, className }) {
+  if (dish.image) {
+    return <img className={className || "dish-img"} src={dish.image} alt={dish.name} loading="lazy" />;
+  }
+  const icon = dish.cat === "fries" ? "fries" : dish.cat === "drinks" ? "drink" : "menu";
+  return (
+    <div className="tile-empty" aria-hidden="true">
+      <Icon name={icon} size={34} />
+    </div>
+  );
+}
+
 const DEAL_DISH = {
   id: "deal-double-decker",
   name: "Double Decker Burger Combo",
@@ -25,7 +168,7 @@ const DEAL_DISH = {
   reviews: 265,
   badge: null,
   cat: "burgers",
-  emoji: "🍔",
+  image: "/images/combo-burger.webp",
   desc: "Double Decker Burger Combo — Today's Deal, 25% OFF.",
 };
 
@@ -41,7 +184,7 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
   return (
     <button className="card" onClick={() => onOpen(dish)} type="button">
       <div className="thumb">
-        <div className="ph" aria-hidden="true">{dish.emoji}</div>
+        <DishThumb dish={dish} />
       </div>
       <div className="body">
         {dish.badge ? <span className={`badge ${dish.badge === "Hot" ? "hot" : "bestseller"}`}>{dish.badge}</span> : null}
@@ -58,7 +201,7 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
               onQuickAdd(dish);
             }}
           >
-            +
+            <span className="plus">+</span>
           </span>
         </div>
       </div>
@@ -203,6 +346,7 @@ export default function Home() {
         );
   const popular = POPULAR_IDS.map(dishById).filter(Boolean);
   const favourites = FAVOURITE_IDS.map(dishById).filter(Boolean);
+  const fulfilIcons = { "Dine-In": "cloche", Pickup: "bag", Delivery: "truck" };
 
   return (
     <>
@@ -210,10 +354,10 @@ export default function Home() {
       <div className="shell">
         <header className="topbar">
           <button className="icon-btn" aria-label="Open menu" onClick={() => setDrawer(true)} type="button">
-            ☰
+            <Icon name="menu" size={19} />
           </button>
           <div className="avatar" aria-label="Cottage Randwick">
-            <div className="ph">🥙</div>
+            <img src="/images/shawarma.jpg" alt="Chicken Shawarma wrap" />
             <span className="dot" />
           </div>
         </header>
@@ -237,18 +381,17 @@ export default function Home() {
 
           {/* Dine-In / Pickup / Delivery */}
           <div className="pills" role="group" aria-label="How would you like your order?">
-            {[
-              { id: "Dine-In", ic: "🍽️" },
-              { id: "Pickup", ic: "🛍️" },
-              { id: "Delivery", ic: "🛵" },
-            ].map((p) => (
+            {["Dine-In", "Pickup", "Delivery"].map((p) => (
               <button
-                key={p.id}
+                key={p}
                 type="button"
-                className={`pill${fulfil === p.id ? " active" : ""}`}
-                onClick={() => setFulfil(p.id)}
+                className={`pill${fulfil === p ? " active" : ""}`}
+                onClick={() => setFulfil(p)}
               >
-                <span className="ic">{p.ic}</span> {p.id}
+                <span className="ic">
+                  <Icon name={fulfilIcons[p]} size={17} />
+                </span>
+                <span>{p}</span>
               </button>
             ))}
           </div>
@@ -256,7 +399,9 @@ export default function Home() {
           {/* Search */}
           <div className="search-row">
             <label className="search">
-              <span aria-hidden="true">🔍</span>
+              <span className="search-ic" aria-hidden="true">
+                <Icon name="search" size={17} />
+              </span>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -265,10 +410,12 @@ export default function Home() {
               />
               {query ? (
                 <button className="clear" type="button" aria-label="Clear search" onClick={() => setQuery("")}>
-                  ✕
+                  <Icon name="close" size={15} />
                 </button>
               ) : (
-                <span aria-hidden="true">⚙️</span>
+                <span className="search-ic" aria-hidden="true">
+                  <Icon name="sliders" size={17} />
+                </span>
               )}
             </label>
           </div>
@@ -286,8 +433,14 @@ export default function Home() {
                   scrollTo(menuRef);
                 }}
               >
-                <span className="thumb">{c.emoji}</span>
-                {c.label}
+                <span className="thumb">
+                  {c.image ? (
+                    <img src={c.image} alt={c.label} loading="lazy" />
+                  ) : (
+                    <Icon name={c.icon} size={24} />
+                  )}
+                </span>
+                <span>{c.label}</span>
               </button>
             ))}
           </div>
@@ -296,7 +449,9 @@ export default function Home() {
           <section className="section" aria-label="Today's Deal">
             <div className="deal">
               <div className="deal-text">
-                <div className="kicker">🔥 Today&apos;s Deal</div>
+                <div className="kicker">
+                  <Icon name="flame" size={14} /> Today&apos;s Deal
+                </div>
                 <h3>
                   Double Decker
                   <br />
@@ -312,10 +467,13 @@ export default function Home() {
                     setActiveNav("orders");
                   }}
                 >
-                  Order Now →
+                  <span>Order Now</span>
+                  <span aria-hidden="true">→</span>
                 </button>
               </div>
-              <div className="deal-img" aria-hidden="true">🍔</div>
+              <div className="deal-img" aria-hidden="true">
+                <img src="/images/combo-burger.webp" alt="Double Decker Burger Combo" />
+              </div>
               <div className="off-badge" aria-label="25 percent off">
                 <b>25%</b>
                 <span>OFF</span>
@@ -328,7 +486,8 @@ export default function Home() {
             <div className="section-head">
               <h2>Popular Picks</h2>
               <button type="button" className="link" onClick={() => scrollTo(menuRef)}>
-                See All →
+                <span>See All</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
             <div className="picks">
@@ -359,7 +518,7 @@ export default function Home() {
                   </div>
                   <span className="price">{money(d.price)}</span>
                   <button className="add-btn" type="button" aria-label={`Add ${d.name}`} onClick={() => quickAdd(d)}>
-                    +
+                    <span className="plus">+</span>
                   </button>
                 </div>
               ))
@@ -406,14 +565,18 @@ export default function Home() {
                 ))}
               </div>
               <div className="contact-row">
-                <span className="ic">📞</span>
+                <span className="ic">
+                  <Icon name="phone" size={17} />
+                </span>
                 <div>
                   <b>{STORE.phone}</b>
                   <span>Call us to order or ask anything</span>
                 </div>
               </div>
               <div className="contact-row">
-                <span className="ic">✉️</span>
+                <span className="ic">
+                  <Icon name="mail" size={17} />
+                </span>
                 <div>
                   <b>{STORE.email}</b>
                   <span>Orders &amp; catering enquiries</span>
@@ -421,10 +584,10 @@ export default function Home() {
               </div>
               <div className="btn-row">
                 <a className="btn-primary" href={STORE.phoneHref}>
-                  Call Now
+                  <span>Call Now</span>
                 </a>
                 <a className="btn-dark" href={STORE.directions} target="_blank" rel="noreferrer">
-                  Get Directions
+                  <span>Get Directions</span>
                 </a>
               </div>
             </div>
@@ -442,16 +605,25 @@ export default function Home() {
           </footer>
         </main>
 
-        {/* Bottom nav — screenshot style */}
+        {/* Bottom nav — screenshot style, unique SVG icons */}
         <nav className="bottom-nav" aria-label="Main navigation">
           <button type="button" className={activeNav === "home" ? "active" : ""} onClick={() => nav("home")}>
-            <span className="ic">🏠</span> Home
+            <span className="ic">
+              <Icon name="home" size={20} />
+            </span>
+            <span>Home</span>
           </button>
           <button type="button" className={activeNav === "menu" ? "active" : ""} onClick={() => nav("menu")}>
-            <span className="ic">🍴</span> Menu
+            <span className="ic">
+              <Icon name="menu" size={20} />
+            </span>
+            <span>Menu</span>
           </button>
           <button type="button" className={activeNav === "orders" ? "active" : ""} onClick={() => nav("orders")}>
-            <span className="ic">🛍️</span> Orders
+            <span className="ic">
+              <Icon name="bag" size={20} />
+            </span>
+            <span>Orders</span>
             {cartCount > 0 ? <span className="count">{cartCount}</span> : null}
           </button>
           <button
@@ -459,7 +631,10 @@ export default function Home() {
             className={activeNav === "favorites" ? "active" : ""}
             onClick={() => nav("favorites")}
           >
-            <span className="ic">♡</span> Favorites
+            <span className="ic">
+              <Icon name="heart" size={20} />
+            </span>
+            <span>Favorites</span>
           </button>
         </nav>
 
@@ -497,10 +672,10 @@ export default function Home() {
             <div className="sheet-backdrop" onClick={() => setDetail(null)} />
             <div className="sheet" role="dialog" aria-label={`${detail.name} details`}>
               <div className="sheet-hero">
-                <div className="ph">{detail.emoji}</div>
+                <DishThumb dish={detail} className="hero-img" />
                 <div className="sheet-top">
                   <button className="icon-btn" type="button" aria-label="Back" onClick={() => setDetail(null)}>
-                    ←
+                    <Icon name="back" size={19} />
                   </button>
                   <button
                     className={`heart-btn${favs.some((f) => f.id === detail.id) ? " saved" : ""}`}
@@ -508,7 +683,19 @@ export default function Home() {
                     aria-label="Save to favorites"
                     onClick={() => toggleFav(detail)}
                   >
-                    {favs.some((f) => f.id === detail.id) ? "♥" : "♡"}
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill={favs.some((f) => f.id === detail.id) ? "currentColor" : "none"}
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20.5S3.5 15.5 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.9-8.5 10.9-8.5 10.9Z" />
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -532,8 +719,10 @@ export default function Home() {
                       className={size === s.id ? "active" : ""}
                       onClick={() => setSize(s.id)}
                     >
-                      {s.label}
-                      {s.add ? ` +${money(s.add)}` : ""}
+                      <span>
+                        {s.label}
+                        {s.add ? ` +${money(s.add)}` : ""}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -561,15 +750,15 @@ export default function Home() {
                 <div className="sheet-foot">
                   <div className="stepper">
                     <button type="button" aria-label="Decrease quantity" onClick={() => setQty((v) => Math.max(1, v - 1))}>
-                      −
+                      <span>−</span>
                     </button>
                     <b>{qty}</b>
                     <button type="button" aria-label="Increase quantity" onClick={() => setQty((v) => v + 1)}>
-                      +
+                      <span>+</span>
                     </button>
                   </div>
                   <button type="button" className="btn-primary" onClick={handleDetailAdd}>
-                    Add to Cart · {money(detailUnit * qty)}
+                    <span>Add to Cart · {money(detailUnit * qty)}</span>
                   </button>
                 </div>
               </div>
@@ -602,7 +791,7 @@ export default function Home() {
                     </div>
                   </div>
                   <button type="button" className="btn-primary" onClick={closeSheet}>
-                    Back to Home
+                    <span>Back to Home</span>
                   </button>
                 </div>
               ) : (
@@ -610,7 +799,7 @@ export default function Home() {
                   <div className="sheet-head">
                     <h2>Your Order</h2>
                     <button className="icon-btn" type="button" aria-label="Close" onClick={closeSheet}>
-                      ✕
+                      <Icon name="close" size={17} />
                     </button>
                   </div>
                   <div className="fulfil">
@@ -621,7 +810,7 @@ export default function Home() {
                         className={fulfil === f ? "active" : ""}
                         onClick={() => setFulfil(f)}
                       >
-                        {f}
+                        <span>{f}</span>
                       </button>
                     ))}
                   </div>
@@ -636,18 +825,18 @@ export default function Home() {
                       cart.map((l) => (
                         <div className="order-line" key={l.key}>
                           <div className="thumb">
-                            <div className="ph">{l.dish.emoji}</div>
+                            <DishThumb dish={l.dish} />
                           </div>
                           <div className="info">
                             <b>{l.label}</b>
                             <span>{money(l.unit)} each</span>
                             <div className="mini-stepper">
                               <button type="button" aria-label="Decrease" onClick={() => changeQty(l.key, -1)}>
-                                −
+                                <span>−</span>
                               </button>
                               <b>{l.qty}</b>
                               <button type="button" aria-label="Increase" onClick={() => changeQty(l.key, 1)}>
-                                +
+                                <span>+</span>
                               </button>
                             </div>
                           </div>
@@ -674,7 +863,7 @@ export default function Home() {
                       </div>
                       <div className="place-wrap">
                         <button type="button" className="btn-primary" onClick={placeOrder}>
-                          Place Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}
+                          <span>Place Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
                         </button>
                       </div>
                     </>
@@ -693,24 +882,24 @@ export default function Home() {
               <div className="sheet-head">
                 <h2>Favorites</h2>
                 <button className="icon-btn" type="button" aria-label="Close" onClick={closeSheet}>
-                  ✕
+                  <Icon name="close" size={17} />
                 </button>
               </div>
               <div className="order-list">
                 {favs.length === 0 ? (
-                  <p className="empty">No favorites yet. Tap the ♡ on any dish to save it here.</p>
+                  <p className="empty">No favorites yet. Tap the heart on any dish to save it here.</p>
                 ) : (
                   favs.map((d) => (
                     <div className="order-line" key={d.id}>
                       <div className="thumb">
-                        <div className="ph">{d.emoji}</div>
+                        <DishThumb dish={d} />
                       </div>
                       <div className="info">
                         <b>{d.name}</b>
                         <span>{money(d.price)}</span>
                       </div>
                       <button className="add-btn" type="button" aria-label={`Add ${d.name}`} onClick={() => quickAdd(d)}>
-                        +
+                        <span className="plus">+</span>
                       </button>
                     </div>
                   ))
