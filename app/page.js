@@ -266,6 +266,16 @@ export default function Home() {
   const [activeNav, setActiveNav] = useState("home");
   // Hero background making videos: pizza -> burger -> shawarma, muted, no sound.
   const [heroVideo, setHeroVideo] = useState(0);
+  const [heroLeaving, setHeroLeaving] = useState(false);
+  const heroNext = () => {
+    if (heroLeaving) return;
+    setHeroLeaving(true);
+    // Old video slides out to the left first; only then the next one slides in from the right.
+    setTimeout(() => {
+      setHeroVideo((v) => (v + 1) % HERO_VIDEOS.length);
+      setHeroLeaving(false);
+    }, 650);
+  };
 
   // Detail-sheet state — sizes come from the dish itself (real menu sizes)
   const [size, setSize] = useState(null);
@@ -441,7 +451,7 @@ export default function Home() {
           <section className="hero">
             <video
               key={HERO_VIDEOS[heroVideo].src}
-              className="hero-video"
+              className={`hero-video${heroLeaving ? " leaving" : ""}`}
               src={HERO_VIDEOS[heroVideo].src}
               poster="/images/hero-burger.jpg"
               autoPlay
@@ -449,7 +459,7 @@ export default function Home() {
               playsInline
               preload="metadata"
               aria-label={HERO_VIDEOS[heroVideo].label}
-              onEnded={() => setHeroVideo((v) => (v + 1) % HERO_VIDEOS.length)}
+              onEnded={heroNext}
             />
             <div className="hero-overlay" aria-hidden="true" />
             <div className="hero-content">
