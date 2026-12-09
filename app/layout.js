@@ -1,9 +1,9 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Cottage Randwick — Kebab, Grill & Burgers · 136 Avoca Street, Randwick",
+  title: "Cottage Randwick — Delicious Food Delivered Fast! · 136 Avoca Street, Randwick",
   description:
-    "Cottage Randwick — Arabic shawarma, burgers, kebab & grill at 136 Avoca Street, Randwick NSW 2031. Dine-in, pickup & delivery. Call +61 401 402 736.",
+    "Cottage Randwick — Arabic shawarma, smashed burgers & grilled favourites from our kitchen at 136 Avoca Street, Randwick NSW 2031. Dine-in, pickup & delivery. Call +61 401 402 736.",
 };
 
 export default function RootLayout({ children }) {
