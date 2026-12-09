@@ -59,13 +59,22 @@ img { display: block; max-width: 100%; }
 .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 110px; }
 .scroll::-webkit-scrollbar { display: none; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px; position: relative; }
+.top-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; line-height: 0; }
+.top-logo img { height: 46px; width: auto; max-width: 180px; object-fit: contain; }
 .icon-btn {
   width: 46px; height: 46px; border-radius: 50%;
   background: var(--card); border: 1px solid var(--line);
   display: grid; place-items: center; font-size: 19px; line-height: 0;
 }
-.avatar { position: relative; width: 46px; height: 46px; }
+.cart-btn { position: relative; }
+.cart-count {
+  position: absolute; top: -4px; right: -4px;
+  background: var(--red); color: #fff; font-size: 11px; font-weight: 800;
+  min-width: 19px; height: 19px; border-radius: 999px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--shell);
+}
 .avatar img {
   width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3);
   object-fit: cover; object-position: center;
@@ -130,6 +139,10 @@ img { display: block; max-width: 100%; }
 .proposal-note { color: var(--muted-2); font-size: 12px; line-height: 1.55; margin-top: 10px; }
 
 /* Today's Deal card — screenshot layout */
+.deals { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.deals::-webkit-scrollbar { display: none; }
+.deals .deal { flex: 0 0 330px; scroll-snap-align: start; }
+.deal-price { color: #fff; font-size: 20px; font-weight: 800; margin: 2px 0 14px; }
 .deal {
   position: relative; overflow: hidden;
   background: linear-gradient(120deg, #2a2320, #17130f);
@@ -165,7 +178,10 @@ img { display: block; max-width: 100%; }
 .tile-empty { width: 100%; height: 100%; background: #26262c; display: grid; place-items: center; color: #ffb37a; line-height: 0; }
 
 /* Cards */
-.picks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.picks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.picks .card { flex: 0 0 264px; scroll-snap-align: start; }
+.picks .card .thumb { height: 150px; }
+.picks .card h3 { font-size: 15px; }
 .picks::-webkit-scrollbar { display: none; }
 .card {
   flex: 0 0 158px; background: var(--card); border: 1px solid var(--line);
@@ -174,18 +190,25 @@ img { display: block; max-width: 100%; }
 .card .thumb { height: 104px; overflow: hidden; }
 .card .thumb img, .card .thumb .tile-empty { height: 100%; }
 .card .body { padding: 10px 12px 0; }
-.card h3 { font-size: 14px; font-weight: 700; line-height: 1.3; min-height: 36px; }
+/* Dish name on ONE line — e.g. "Classic Burger" never wraps to two lines. */
+.card h3 { font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; margin-bottom: 6px; }
 .badge.bestseller { background: var(--grad); color: #fff; }
 .badge.hot { background: var(--red); color: #fff; }
 .stars { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .stars .gold { color: #ffc531; }
-.card .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-.price { font-size: 16px; font-weight: 800; }
+/* Card footer: price on its own line, Add button below it, full-width
+   and centred — no big "from $16.00" box squeezed beside a round button. */
+.card .row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 10px; }
+.price { font-size: 15px; font-weight: 800; text-align: center; }
 .add-btn {
   width: 32px; height: 32px; min-width: 32px; border-radius: 50%; background: var(--grad);
   color: #fff; font-size: 20px; font-weight: 700;
   display: grid; place-items: center; line-height: 0;
+}
+.card .add-btn {
+  width: 100%; height: 36px; border-radius: 999px;
+  display: grid; place-items: center;
 }
 .add-btn .plus { display: block; line-height: 0; transform: translateY(-1px); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

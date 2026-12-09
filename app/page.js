@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CATEGORIES,
   MENU,
@@ -198,6 +198,15 @@ const DEAL_DISH = {
   desc: "Double Decker Double $18 + Make it a Combo $7 = $25. Regular chips + 375ml can or water.",
 };
 
+const COMBO_DEALS = [
+  { ...DEAL_DISH, id: "deal-double-decker", name: "Double Decker Burger Combo", price: 25, tag: "Today's Deal", desc: "Double Decker Double $18 + Make it a Combo $7 = $25. Regular chips + 375ml can or water." },
+  { id: "deal-grill-combo", name: "Cottage Grill Combo", price: 40, rating: 4.9, reviews: 287, cat: "plates", image: "/images/profile/profile-grill-combo-mixed-plate.jpg", tag: "Combo Deal", desc: "Mixed 3 skewers, 2 Falafels, 2 Kebba, Tabouli & Fattoush, Garlic & Hummus. Includes 600ml drink." },
+  { id: "deal-chicken-shawarma-combo", name: "Chicken Shawarma Roll Combo", price: 23, rating: 4.9, reviews: 412, cat: "shawarma", image: "/images/profile/profile-shawarma-roll.jpg", tag: "Combo Deal", desc: "Chicken Shawarma Roll Single $16 + Combo $7 = $23. Regular chips + 375ml can or water." },
+  { id: "deal-lamb-shawarma-combo", name: "Lamb Shawarma Roll Combo", price: 25, rating: 4.8, reviews: 196, cat: "shawarma", image: "/images/profile/profile-shawarma-roll.jpg", tag: "Combo Deal", desc: "Lamb Shawarma Roll Single $18 + Combo $7 = $25. Regular chips + 375ml can or water." },
+  { id: "deal-mix-shawarma-combo", name: "Mix Shawarma Roll Combo", price: 25, rating: 4.8, reviews: 174, cat: "shawarma", image: "/images/profile/profile-shawarma-roll.jpg", tag: "Combo Deal", desc: "Mix Shawarma Roll Single $18 + Combo $7 = $25. Regular chips + 375ml can or water." },
+  { id: "deal-grill-shawarma-combo", name: "Grill Shawarma Roll Combo", price: 23, rating: 4.7, reviews: 158, cat: "shawarma", image: "/images/shawarma.jpg", tag: "Combo Deal", desc: "Grill Shawarma Roll Single $16 + Combo $7 = $23. Regular chips + 375ml can or water." },
+];
+
 function Stars({ rating, reviews }) {
   return (
     <div className="stars">
@@ -257,6 +266,19 @@ export default function Home() {
   const [qty, setQty] = useState(1);
 
   const scrollRef = useRef(null);
+  const dealsRef = useRef(null);
+  // Combo Deals slider (top): every 3.5s slide one deal, wrap to start.
+  // Popular Picks has NO auto-slider, as Faraz asked.
+  useEffect(() => {
+    const el = dealsRef.current;
+    if (!el) return;
+    const t = setInterval(() => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (el.scrollLeft >= max - 10) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: 340, behavior: "smooth" });
+    }, 3500);
+    return () => clearInterval(t);
+  }, []);
   const menuRef = useRef(null);
   const visitRef = useRef(null);
   const toastTimer = useRef(null);
@@ -385,10 +407,22 @@ export default function Home() {
           <button className="icon-btn" aria-label="Open menu" onClick={() => setDrawer(true)} type="button">
             <Icon name="menu" size={19} />
           </button>
-          <div className="avatar" aria-label="Cottage Randwick">
-            <img src="/images/shawarma.jpg" alt="Chicken Shawarma wrap" />
-            <span className="dot" />
+          <div className="top-logo" aria-label="Cottage Randwick logo">
+            <img src="/images/logo.png" alt="Cottage Randwick" />
           </div>
+          <button
+            className="icon-btn cart-btn"
+            type="button"
+            aria-label="View cart"
+            onClick={() => {
+              setConfirm(null);
+              setSheet("orders");
+              setActiveNav("orders");
+            }}
+          >
+            <Icon name="bag" size={19} />
+            {cartCount > 0 ? <span className="cart-count">{cartCount}</span> : null}
+          </button>
         </header>
 
         <main className="scroll" ref={scrollRef}>
@@ -474,38 +508,43 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Today's Deal */}
-          <section className="section" aria-label="Today's Deal">
-            <div className="deal">
-              <div className="deal-text">
-                <div className="kicker">
-                  <Icon name="flame" size={14} /> Today&apos;s Deal
+          {/* Combo Deals slider — all combo deals, auto-slide */}
+          <section className="section" aria-label="Combo Deals">
+            <div className="deals" ref={dealsRef}>
+              {COMBO_DEALS.map((deal) => (
+                <div className="deal" key={deal.id}>
+                  <div className="deal-text">
+                    <div className="kicker">
+                      <Icon name="flame" size={14} /> {deal.tag}
+                    </div>
+                    <h3>
+                      {deal.name.split(" ").slice(0, 2).join(" ")}
+                      <br />
+                      <span>{deal.name.split(" ").slice(2).join(" ")}</span>
+                    </h3>
+                    <p className="deal-price">{money(deal.price)}</p>
+                    <button
+                      type="button"
+                      className="btn-order"
+                      onClick={() => {
+                        addLine({ ...deal, sizes: [{ id: "combo", label: "Combo", price: deal.price }] }, "combo", [], 1, deal.price, false);
+                        setConfirm(null);
+                        setSheet("orders");
+                        setActiveNav("orders");
+                      }}
+                    >
+                      <span>Order Now</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                  <div className="deal-img" aria-hidden="true">
+                    <img src={deal.image} alt={deal.name} />
+                  </div>
+                  <div className="off-badge combo" aria-label="Combo deal">
+                    <b>COMBO</b>
+                  </div>
                 </div>
-                <h3>
-                  Double Decker
-                  <br />
-                  <span>Burger Combo</span>
-                </h3>
-                <button
-                  type="button"
-                  className="btn-order"
-                  onClick={() => {
-                    addLine(DEAL_DISH, "combo", [], 1, DEAL_PRICE, false);
-                    setConfirm(null);
-                    setSheet("orders");
-                    setActiveNav("orders");
-                  }}
-                >
-                  <span>Order Now</span>
-                  <span aria-hidden="true">→</span>
-                </button>
-              </div>
-              <div className="deal-img" aria-hidden="true">
-                <img src="/images/combo-burger.webp" alt="Double Decker Burger Combo" />
-              </div>
-              <div className="off-badge combo" aria-label="Combo deal">
-                <b>COMBO</b>
-              </div>
+              ))}
             </div>
           </section>
 
