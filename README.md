@@ -12,7 +12,7 @@ It is a NEW project. It does NOT overwrite `~/workspace/cottage-randwick-nextjs/
 - Home screen exactly as in the screenshot: hamburger + shawarma avatar (placeholder),
   "Welcome to Cottage Randwick", "Delicious Food / Delivered Fast!", 136 Avoca Street,
   Randwick subtext, Dine-In / Pickup / Delivery pills, search bar,
-  category tiles Burgers / Pizza / Salads / Drinks / Fries (in that order),
+  category tiles Burgers / Pizza / Shawarma / Drinks / Fries (in that order),
   Today's Deal — Double Decker Burger Combo, 25% OFF badge, Order Now,
   Popular Picks with ratings + prices, floating bottom nav Home / Menu / Orders / Favorites
 - Detail screen (tap any dish): badge, rating, price, Size Regular / Large / XL,
@@ -21,8 +21,20 @@ It is a NEW project. It does NOT overwrite `~/workspace/cottage-randwick-nextjs/
 - Physical store: Dine-In / Pickup / Delivery switch, Cottage Favourites
   (Chicken Shawarma, Lamb Kebab Plate, Beef Pepperoni Pizza), Visit Our Store —
   136 Avoca Street, Randwick NSW 2031, +61 401 402 736, cottagerandwick@gmail.com
-- Food images are orange/gradient placeholders with an emoji only. No real
-  photos copied, no AI images.
+- Food images are the ORIGINAL UI photos in `public/images/` (7 files:
+  hero-burger, classic-burger, spicy-chicken, combo-burger, shawarma,
+  kebab, pizza). The Salads category was replaced by Shawarma on
+  10 Dec 2026 (Faraz: "salad wali jagah pe shawarma kar dena") — Chicken
+  Caesar Salad and Garden Salad were removed from the menu; the Shawarma
+  tile (shawarma.jpg) shows Arabic Chicken Shawarma, Cottage Mixed Grill
+  and Lamb Kebab Plate. Dishes with no original photo (all fries,
+  all drinks) use a plain dark tile with a single-colour SVG line icon —
+  classic-burger photo as the closest burger photo.
+- Icons are one unique set of inline SVG line icons (stroke currentColor,
+  1.8px, orange/white only): Home = house, Menu = fork & knife,
+  Orders = shopping bag, Favorites = heart outline. No emoji anywhere.
+- All buttons are flex-centred with equal heights; every "+" add button
+  is a 32px circle with the glyph grid-centred (line-height: 0).
 
 ## Prices — verified vs proposed
 
@@ -30,7 +42,7 @@ Verified (from the original site, via the first build):
 Cheeseburger $13.00, Double Decker $18.00, Arabic Chicken Shawarma $14.90,
 Cottage Mixed Grill $24.90, Fried Chicken Burger $13.00, Chicken Royale $13.99,
 Veg Burger $13.00, Woodfired Margherita $15.90, BBQ Chicken Pizza $19.90,
-Chicken Caesar Salad $13.90, Garden Salad $10.90, Chips — Small $5.00,
+Chips — Small $5.00,
 Schnitzel Fries $18.90, Loaded Fries (Veg) $16.90, drinks $3.00–$6.50.
 
 **Proposed — NOT verified, confirm with the store before going live:**
