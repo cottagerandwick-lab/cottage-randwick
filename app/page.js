@@ -333,6 +333,16 @@ export default function Home() {
   const [showDetails, setShowDetails] = useState(false); // Place Order first, then name/phone/email, then Confirm Order
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
+  // Table reservation — date, time (10 AM – 9:30 PM slots), guests, contact.
+  const [resDate, setResDate] = useState("");
+  const [resTime, setResTime] = useState("7:00 PM");
+  const [resGuests, setResGuests] = useState(2);
+  const [resName, setResName] = useState("");
+  const [resPhone, setResPhone] = useState("");
+  const [resEmail, setResEmail] = useState("");
+  const [resNote, setResNote] = useState("");
+  const [resError, setResError] = useState("");
+  const [resConfirm, setResConfirm] = useState(null);
   const [toast, setToast] = useState("");
   const [activeNav, setActiveNav] = useState("home");
   // Hero background making videos: pizza -> burger -> shawarma, muted, no sound.
@@ -538,7 +548,7 @@ export default function Home() {
     setAddrSearching(false);
   };
 
-  const placeOrder = () => {
+  const placeOrder = async () => {
     // Details first, then confirm: name + phone + email always; address for Delivery.
     const name = custName.trim();
     const phone = custPhone.trim();
@@ -557,8 +567,36 @@ export default function Home() {
       return;
     }
     setFormError("");
-    const number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
     const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
+    // Save the order to D1 when the Worker is configured (NEXT_PUBLIC_API_URL).
+    // Until then the order is confirmed on screen only, as before.
+    let number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+    if (apiUrl) {
+      try {
+        const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fulfil,
+            name,
+            phone,
+            email,
+            address,
+            lines: cart.map((l) => ({ label: l.label, qty: l.qty, unit: l.unit })),
+            subtotal: cartTotal,
+            deliveryFee: fulfil === "Delivery" ? DELIVERY_FEE : 0,
+            total,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Order could not be saved.");
+        number = data.number || number;
+      } catch (e) {
+        setFormError("Order could not be saved — please try again or call the store.");
+        return;
+      }
+    }
     setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address });
     setCart([]);
     setCustName("");
@@ -568,6 +606,77 @@ export default function Home() {
     setShowDetails(false);
     setAddrOpen(false);
     setAddrSuggest([]);
+  };
+
+  // Table reservation — date, time, guests, contact. Saved to D1 when the
+  // Worker is configured; until then confirmed on screen, like orders.
+  const RES_TIMES = [
+    "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM", "12:30 PM",
+    "1:00 PM", "1:30 PM", "2:00 PM", "2:30 PM", "3:00 PM", "3:30 PM",
+    "4:00 PM", "4:30 PM", "5:00 PM", "5:30 PM", "6:00 PM", "6:30 PM",
+    "7:00 PM", "7:30 PM", "8:00 PM", "8:30 PM", "9:00 PM", "9:30 PM",
+  ];
+  const placeReservation = async () => {
+    const name = resName.trim();
+    const phone = resPhone.trim();
+    const email = resEmail.trim();
+    if (!resDate) {
+      setResError("Please choose a date for your table.");
+      return;
+    }
+    if (new Date(resDate + "T00:00:00") < new Date(new Date().toDateString())) {
+      setResError("Please choose today or a future date.");
+      return;
+    }
+    if (!name || !phone || !email) {
+      setResError("Please enter your name, phone number and email.");
+      return;
+    }
+    if (!email.includes("@") || !email.includes(".")) {
+      setResError("Please enter a valid email address.");
+      return;
+    }
+    setResError("");
+    let number = `RSV-${1000 + Math.floor(Math.random() * 9000)}`;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+    if (apiUrl) {
+      try {
+        const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/reservations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date: resDate,
+            time: resTime,
+            guests: resGuests,
+            name,
+            phone,
+            email,
+            note: resNote.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Reservation could not be saved.");
+        number = data.number || number;
+      } catch (e) {
+        setResError("Reservation could not be saved — please try again or call the store.");
+        return;
+      }
+    }
+    setResConfirm({
+      number,
+      date: resDate,
+      time: resTime,
+      guests: resGuests,
+      name,
+      phone,
+      email,
+      note: resNote.trim(),
+    });
+    setResDate("");
+    setResName("");
+    setResPhone("");
+    setResEmail("");
+    setResNote("");
   };
 
   const nav = (id) => {
@@ -898,6 +1007,9 @@ export default function Home() {
                 <a className="btn-primary" href={STORE.phoneHref}>
                   <span>Call Now</span>
                 </a>
+                <button type="button" className="btn-dark" onClick={() => nav("reserve")}>
+                  <span>Reserve a Table</span>
+                </button>
                 <a className="btn-dark" href={STORE.directions} target="_blank" rel="noreferrer">
                   <span>Get Directions</span>
                 </a>
@@ -962,6 +1074,7 @@ export default function Home() {
                 <button type="button" onClick={() => nav("home")}>Home</button>
                 <button type="button" onClick={() => nav("menu")}>Menu</button>
                 <button type="button" onClick={() => nav("orders")}>Orders ({cartCount})</button>
+                <button type="button" onClick={() => nav("reserve")}>Reserve a Table</button>
                 <button type="button" onClick={() => nav("favorites")}>Favorites</button>
                 <button type="button" onClick={() => nav("visit")}>Visit Our Store</button>
               </nav>
@@ -1316,6 +1429,138 @@ export default function Home() {
         ) : null}
 
         {/* Favorites sheet */}
+        {sheet === "reserve" ? (
+          <>
+            <div className="sheet-backdrop" onClick={closeSheet} />
+            <div className="sheet" role="dialog" aria-label="Reserve a table">
+              {resConfirm ? (
+                <div className="confirm">
+                  <div className="tick">✓</div>
+                  <h2>Thank you, your table is reserved.</h2>
+                  <p>
+                    Reservation <b style={{ color: "#fff" }}>{resConfirm.number}</b>
+                    <br />
+                    {resConfirm.date} · {resConfirm.time} · {resConfirm.guests}{" "}
+                    {resConfirm.guests === 1 ? "guest" : "guests"}
+                    <br />
+                    {resConfirm.name} · {resConfirm.phone}
+                    <br />
+                    {resConfirm.email}
+                    {resConfirm.note ? (
+                      <>
+                        <br />
+                        Note: {resConfirm.note}
+                      </>
+                    ) : null}
+                    <br />
+                    A confirmation email will be sent to {resConfirm.email}.
+                    <br />
+                    Please call the store on {STORE.phone} if you need to change anything.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setResConfirm(null);
+                      closeSheet();
+                    }}
+                  >
+                    <span>Back to Home</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="sheet-head">
+                    <h2>Reserve a Table</h2>
+                    <button className="icon-btn" type="button" aria-label="Close" onClick={closeSheet}>
+                      <Icon name="close" size={17} />
+                    </button>
+                  </div>
+                  <p className="empty" style={{ margin: "0 0 12px" }}>
+                    136 Avoca Street, Randwick · Open {STORE.hoursLine}
+                  </p>
+                  <div className="cust-form">
+                    <div className="form-row2">
+                      <label>
+                        <span>Date</span>
+                        <input
+                          type="date"
+                          value={resDate}
+                          min={new Date().toISOString().slice(0, 10)}
+                          onChange={(e) => setResDate(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        <span>Time</span>
+                        <select value={resTime} onChange={(e) => setResTime(e.target.value)}>
+                          {RES_TIMES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <label>
+                      <span>Guests</span>
+                      <select value={resGuests} onChange={(e) => setResGuests(Number(e.target.value))}>
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((g) => (
+                          <option key={g} value={g}>
+                            {g} {g === 1 ? "guest" : "guests"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      <span>Your name</span>
+                      <input
+                        type="text"
+                        value={resName}
+                        placeholder="Full name"
+                        autoComplete="name"
+                        onChange={(e) => setResName(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>Phone number</span>
+                      <input
+                        type="tel"
+                        value={resPhone}
+                        placeholder="04xx xxx xxx"
+                        autoComplete="tel"
+                        onChange={(e) => setResPhone(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>Email</span>
+                      <input
+                        type="email"
+                        value={resEmail}
+                        placeholder="you@example.com"
+                        autoComplete="email"
+                        onChange={(e) => setResEmail(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>Note (optional)</span>
+                      <input
+                        type="text"
+                        value={resNote}
+                        placeholder="Birthday, window seat, high chair…"
+                        onChange={(e) => setResNote(e.target.value)}
+                      />
+                    </label>
+                    {resError ? <p className="form-error">{resError}</p> : null}
+                    <button type="button" className="btn-primary" onClick={placeReservation}>
+                      <span>Confirm Reservation</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        ) : null}
+
         {sheet === "favorites" ? (
           <>
             <div className="sheet-backdrop" onClick={closeSheet} />
