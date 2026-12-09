@@ -431,10 +431,10 @@ export default function Home() {
   };
 
   const q = query.trim().toLowerCase();
-  // Strict category filter: tapping a tile shows ONLY that category's
-  // dishes in Our Menu — no mixed dishes from other categories.
+  // Search runs across ALL dishes, not just the selected category —
+  // searching "pizza" while Burgers is selected must still find pizzas.
   const visibleMenu = MENU.filter(
-    (d) => d.cat === category && (!q || d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
+    (d) => (q || d.cat === category) && (!q || d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
   );
   const popular = POPULAR_IDS.map(dishById).filter(Boolean);
   const favourites = FAVOURITE_IDS.map(dishById).filter(Boolean);
@@ -537,6 +537,42 @@ export default function Home() {
                 </span>
               )}
             </label>
+            {/* Live suggestions under the search box: small photo, name
+                and price for each match. Tapping one opens that dish. */}
+            {q ? (
+              <div className="search-suggest" role="listbox" aria-label="Search suggestions">
+                {visibleMenu.length === 0 ? (
+                  <p className="suggest-empty">No dishes match “{query}”.</p>
+                ) : (
+                  <>
+                    {visibleMenu.slice(0, 6).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className="suggest-item"
+                        onClick={() => {
+                          setQuery("");
+                          openDetail(d);
+                        }}
+                      >
+                        <span className="suggest-thumb" aria-hidden="true">
+                          <DishThumb dish={d} />
+                        </span>
+                        <span className="suggest-name">{d.name}</span>
+                        <span className="suggest-price">{money(d.price)}</span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="suggest-all"
+                      onClick={() => scrollTo(menuRef)}
+                    >
+                      See all {visibleMenu.length} result{visibleMenu.length === 1 ? "" : "s"} for “{query}” →
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
           </div>
 
           {/* Categories — screenshot order */}
@@ -626,11 +662,15 @@ export default function Home() {
               <h2>Our Menu</h2>
             </div>
             <p className="section-sub">
-              {CATEGORIES.find((c) => c.id === category)?.label}
+              {q ? "Search results" : CATEGORIES.find((c) => c.id === category)?.label}
               {q ? ` · results for “${query}”` : ""}
             </p>
             {visibleMenu.length === 0 ? (
-              <p className="empty">No dishes match “{query}” in this category. Try another category or clear the search.</p>
+              <p className="empty">
+                {q
+                  ? `No dishes match “${query}”. Try another word or clear the search.`
+                  : "No dishes in this category yet."}
+              </p>
             ) : (
               <div className="grid">
                 {visibleMenu.map((d) => (

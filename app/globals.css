@@ -108,7 +108,29 @@ img { display: block; max-width: 100%; }
 .pill .ic { display: grid; place-items: center; color: var(--orange); line-height: 0; }
 .pill.active { border-color: rgba(255, 106, 0, 0.6); background: #2a1c12; }
 
-.search-row { display: flex; gap: 10px; padding: 16px 20px 0; }
+.search-row { display: flex; gap: 10px; padding: 16px 20px 0; position: relative; }
+
+/* Live search suggestions — dropdown under the search box. */
+.search-suggest {
+  position: absolute; z-index: 40; top: calc(100% - 2px); left: 20px; right: 20px;
+  background: #241f1b; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55); overflow: hidden; padding: 6px;
+}
+.suggest-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 7px 8px; background: none; border-radius: 12px; text-align: left;
+}
+.suggest-item:active { background: rgba(255, 255, 255, .06); }
+.suggest-thumb { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; overflow: hidden; background: #26262c; }
+.suggest-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.suggest-name { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.25; }
+.suggest-price { margin-left: auto; color: var(--orange); font-weight: 800; font-size: 14px; white-space: nowrap; }
+.suggest-all {
+  display: block; width: 100%; padding: 10px 8px 8px; background: none;
+  color: var(--orange); font-weight: 800; font-size: 13px; text-align: left;
+  border-top: 1px solid var(--line);
+}
+.suggest-empty { padding: 12px 10px; color: var(--muted); font-size: 13px; margin: 0; }
 .search {
   flex: 1; display: flex; align-items: center; gap: 10px;
   background: var(--card); border: 1px solid var(--line);
