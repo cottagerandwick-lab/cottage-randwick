@@ -149,7 +149,10 @@ img { display: block; max-width: 100%; }
 .deals { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
 .deals::-webkit-scrollbar { display: none; }
 .deals .deal { flex: 0 0 330px; scroll-snap-align: start; }
-.deal-price { color: #fff; font-size: 19px; font-weight: 800; margin: 2px 0 10px; }
+.deal.product-deal { width: 100%; cursor: pointer; text-align: left; min-height: 158px; }
+.deal.product-deal .deal-text { max-width: 58%; }
+.deal.product-deal h3 { font-size: 21px; }
+.deal.product-deal .off-badge.combo b { font-size: 11px; }
 .deal {
   position: relative; overflow: hidden;
   background: linear-gradient(120deg, #2a2320, #17130f);
@@ -207,8 +210,9 @@ img { display: block; max-width: 100%; }
 .card-heart.saved { color: var(--orange); }
 .dish-img { filter: saturate(1.08) contrast(1.04); }
 /* Cards */
-.picks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
-.picks .card { flex: 0 0 264px; scroll-snap-align: start; }
+/* Popular Picks — same combo-card list as the menu, no horizontal slider. */
+.picks { display: grid; grid-template-columns: 1fr; gap: 14px; padding-bottom: 4px; }
+.picks .card { flex: none; }
 .picks .card .thumb { height: 190px; }
 .picks .card h3 { font-size: 16px; }
 .picks::-webkit-scrollbar { display: none; }
@@ -242,13 +246,8 @@ img { display: block; max-width: 100%; }
   display: grid; place-items: center;
 }
 .add-btn .plus { display: block; line-height: 0; transform: translateY(-1px); }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .grid .card { flex: none; }
-.grid .card .body { padding: 10px 10px 0; }
-.grid .card h3 { font-size: 13.5px; }
-.grid .card .stars { font-size: 11.5px; }
-.grid .card .price { font-size: 15px; }
-.grid .card .add-btn { width: 34px; height: 34px; min-width: 34px; border-radius: 10px; font-size: 20px; }
 .drink-row {
   display: flex; align-items: center; gap: 12px;
   background: var(--card); border: 1px solid var(--line);
