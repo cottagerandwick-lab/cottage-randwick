@@ -158,8 +158,8 @@ function dishReply(dish) {
 const OPENING_CHIPS = ["Order help", "Complaint", "Talk to staff"];
 const AFTER_CHIPS = ["Today's deal", "Opening hours", "Talk to staff"];
 
-export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
-  const [messages, setMessages] = useState([
+function orderConfirmText(o) { return "Your order has been confirmed! Order ID: " + o.number + ". " + (o.fulfil || "Dine-In") + " · Total " + money(o.total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon."; } export default function ChatPanel({ onClose, lastOrder, onOpenDish, conversationId }) {
+  const [messages, setMessages] = useState(lastOrder ? [{ id: 0, from: "bot", kind: "order-confirm", text: orderConfirmText(lastOrder) }] : [
     {
       id: 0,
       from: "bot",
@@ -190,7 +190,7 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     };
   }, []);
   useEffect(() => {
-    saveChat("bot", "G'day, and welcome to Cottage Randwick! Could you please share your order ID first so I can help you with your order? It's on your confirmation and looks like CR-1234.\n\nI'll just need that before we get started.");
+    if (lastOrder && lastOrder.number) { orderRef.current = lookupOrder(lastOrder.number); stageRef.current = "await-issue"; setChips(ORDER_OPTION_CHIPS); return; } saveChat("bot", "G'day, and welcome to Cottage Randwick! Could you please share your order ID first so I can help you with your order? It's on your confirmation and looks like CR-1234.\n\nI'll just need that before we get started.");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -209,7 +209,7 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          conversationId: conversationIdRef.current,
+          conversationId: conversationId || conversationIdRef.current,
           name: (o && o.name) || lo.name || "Guest",
           phone: lo.phone || "",
           email: lo.email || "",
@@ -609,7 +609,7 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
           m.from === "system" ? (
             <div key={m.id} className="chat-msg system">{m.text}</div>
           ) : (
-            <div key={m.id} className={`chat-msg ${m.from}`}>{m.text}</div>
+            <div key={m.id} className={`chat-msg ${m.from}`}>{m.kind === "order-confirm" ? (<svg className="chat-bell" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ff6a00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 6 }}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>) : null}{m.text}</div>
           )
         )}
         {typing ? (
