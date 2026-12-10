@@ -349,7 +349,12 @@ export default function Home() {
     }, 3500);
     return () => clearInterval(t);
   }, []);
-  const menuRef = useRef(null);
+// #admin — open the admin panel. The panel lives on a separate Pages
+  // site (https://cottage-randwick-admin.pages.dev/), so the hash just
+  // redirects there. No visible UI change. Checked on load and on
+  // hashchange, so #admin works even if added after the page loaded.
+  useEffect(() => { const goAdmin = () => { if (window.location.hash === "#admin") { window.location.href = "https://cottage-randwick-admin.pages.dev/"; } }; goAdmin(); window.addEventListener("hashchange", goAdmin); return () => window.removeEventListener("hashchange", goAdmin); 
+                  }, []); const menuRef = useRef(null);
   const visitRef = useRef(null);
   const toastTimer = useRef(null);
 
