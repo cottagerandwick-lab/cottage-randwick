@@ -31,13 +31,50 @@ import {
 const SAMPLE_ORDERS = [
   {
     number: "CR-1042",
+    name: "Sarah Mitchell",
+    title: "Ms",
     status: "Preparing",
     fulfil: "Delivery",
     total: 81,
     items: "Double Decker Burger Combo and more",
   },
-  { number: "CR-1038", status: "Done", fulfil: "Delivery", total: null, items: "" },
+  { number: "CR-1038", name: "Michael Ross", title: "Mr", status: "Done", fulfil: "Delivery", total: null, items: "" },
 ];
+
+// First-name lists for working out Mr / Ms. Only used when the order does
+// not already carry a title — if the name is not clearly male or female,
+// no title is used, just the first name.
+const FEMALE_FIRST = new Set([
+  "sarah", "ayesha", "aisha", "emily", "fatima", "zara", "mary", "anna",
+  "emma", "olivia", "sophia", "mia", "ava", "jessica", "sophie", "chloe",
+  "lily", "ruby", "grace", "ella", "hannah", "lucy", "laura", "sara",
+  "maria", "noor", "amelia", "isabella", "kate", "rabia", "rabbiya",
+]);
+const MALE_FIRST = new Set([
+  "michael", "james", "daniel", "ahmed", "ali", "john", "david", "robert",
+  "chris", "matthew", "andrew", "joshua", "ryan", "liam", "noah", "ethan",
+  "lucas", "jack", "harry", "george", "tom", "sam", "ben", "adam", "omar",
+  "bilal", "hassan", "usman", "faraz", "sajjad", "ishfaq", "shiraz",
+  "ehssan", "oliver", "henry", "leo", "luke", "max", "charlie",
+]);
+
+function titleFor(name) {
+  const first = (name || "").trim().split(/\s+/)[0]?.toLowerCase() || "";
+  if (FEMALE_FIRST.has(first)) return "Ms";
+  if (MALE_FIRST.has(first)) return "Mr";
+  return "";
+}
+
+// "Yes, Ms Sarah Mitchell, how may I help you?" — or, when the name is
+// unclear, just the first name with no title: "Yes, Alex, how may I help you?"
+function greetByName(order) {
+  const name = (order.name || "").trim();
+  if (!name) return "Yes, how may I help you?";
+  const title = order.title || titleFor(name);
+  return title
+    ? `Yes, ${title} ${name}, how may I help you?`
+    : `Yes, ${name.split(/\s+/)[0]}, how may I help you?`;
+}
 
 const ORDER_ID_RE = /\b(CR|RSV)-?\s?(\d{3,4})\b/i;
 const STOP = new Set([
@@ -125,14 +162,14 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     {
       id: 0,
       from: "bot",
-      text: "G'day, and welcome to Cottage Randwick! How can I help you today?\nYou can ask about our menu and prices, check on an order, or raise something with our team.",
-      chips: OPENING_CHIPS,
+      text: "G'day, and welcome to Cottage Randwick! Could you please share your order ID first so I can help you with your order? It's on your confirmation and looks like CR-1234.\n\nI'll just need that before we get started.",
+      chips: ["Where do I find my order ID?"],
     },
   ]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [chips, setChips] = useState(OPENING_CHIPS);
-  const stageRef = useRef("idle"); // idle | await-order-id | await-issue | await-complaint
+  const stageRef = useRef("await-order-id"); // idle | await-order-id | await-issue | await-complaint — the chat opens asking for the order ID first
   const orderRef = useRef(null); // { number, status, fulfil, total, items } | null
   const lastDishRef = useRef(null);
   const handedOffRef = useRef(false);
@@ -186,11 +223,17 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     schedule(teamReply, 2000);
   };
 
+  /* Order lookup — PLUG-IN POINT for the real API later: once the Worker is
+     deployed, this can fetch the order from the Worker/D1 lookup and return
+     the same shape { number, name, title, status, fulfil, total, items }.
+     For now it checks the order just placed in this session, then the
+     in-page sample orders. */
   const lookupOrder = (number) => {
     const n = number.toUpperCase().replace(/\s/g, "");
     if (lastOrder && lastOrder.number && lastOrder.number.toUpperCase() === n) {
       return {
         number: lastOrder.number,
+        name: lastOrder.name || "",
         status: "Confirmed",
         fulfil: lastOrder.fulfil || "Dine-In",
         total: lastOrder.total,
@@ -199,6 +242,26 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     }
     return SAMPLE_ORDERS.find((o) => o.number.toUpperCase() === n) || null;
   };
+
+  const ORDER_OPTION_CHIPS = [
+    "Check order time/status",
+    "Order details",
+    "Change or cancel order",
+    "Complaint",
+    "Talk to staff",
+  ];
+
+  // Order ID given and found — greet the customer by name, then options.
+  const foundReply = (o) => ({
+    text: `${greetByName(o)}\nI've got your order ${o.number} here — it's ${o.status} right now.`,
+    chips: ORDER_OPTION_CHIPS,
+  });
+
+  // Order ID given but not found — say so honestly, ask them to check it.
+  const notFoundReply = (number) => ({
+    text: `I couldn't find order ${number} in our system — could you double-check the number? It looks like CR-1234.\n\nIn the meantime, here are a few things I can help with.`,
+    chips: ORDER_OPTION_CHIPS,
+  });
 
   const statusReply = (o) => {
     if (!o) {
@@ -236,28 +299,39 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     const t = norm(text);
 
     // --- In-progress flows first -------------------------------------
+    // The order ID is REQUIRED — nothing else proceeds until it is given.
     if (stageRef.current === "await-order-id") {
       const m = text.match(ORDER_ID_RE);
-      if (!m) {
+      if (m) {
+        const number = `${m[1].toUpperCase()}-${m[2]}`;
+        const found = lookupOrder(number);
+        orderRef.current = found || { number, name: "", status: null, fulfil: "", total: null, items: "" };
+        stageRef.current = "await-issue";
+        return found ? foundReply(found) : notFoundReply(number);
+      }
+      // "Where do I find my order ID?" — help them find it, stay gated.
+      if (t.includes("where do i find") || t.includes("find my order") || t.includes("where is my order")) {
         return {
-          text: "No worries — the order number looks like CR-1234 and it's on your confirmation. Could you pop it in again?",
-          chips: ["Talk to staff"],
+          text: "It's on your order confirmation — the number looks like CR-1234. Once you've got it, pop it in here and we'll get started.",
+          chips: ["Where do I find my order ID?"],
         };
       }
-      const number = `${m[1].toUpperCase()}-${m[2]}`;
-      const found = lookupOrder(number);
-      orderRef.current = found || { number, status: null, fulfil: "", total: null, items: "" };
-      stageRef.current = "await-issue";
-      const known = found
-        ? ` Got it — order ${number} is ${found.status} right now.`
-        : ` Got it — order ${number}.`;
+      // No order ID yet — do not proceed to anything else.
       return {
-        text: `Thanks.${known}\nWhat seems to be the issue with your order?`,
-        chips: ["Check order time/status", "Order details", "Change or cancel", "Talk to staff"],
+        text: "Please first confirm your order ID, then we will proceed.",
+        chips: ["Where do I find my order ID?"],
       };
     }
 
     if (stageRef.current === "await-issue") {
+      // A corrected order ID at any point re-runs the lookup.
+      const m2 = text.match(ORDER_ID_RE);
+      if (m2) {
+        const number = `${m2[1].toUpperCase()}-${m2[2]}`;
+        const found = lookupOrder(number);
+        orderRef.current = found || { number, name: "", status: null, fulfil: "", total: null, items: "" };
+        return found ? foundReply(found) : notFoundReply(number);
+      }
       if (t.includes("status") || t.includes("time") || t.includes("when") || t.includes("long") || t.includes("arrive") || t.includes("ready")) {
         stageRef.current = "idle";
         return statusReply(orderRef.current);
@@ -329,8 +403,8 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
     ) {
       stageRef.current = "await-order-id";
       return {
-        text: "Of course — could you share your order number? It looks like CR-1234 and it's on your confirmation.",
-        chips: ["Talk to staff"],
+        text: "Of course — could you share your order number? It looks like CR-1234 and it's on your confirmation. I'll need that before we get started.",
+        chips: ["Where do I find my order ID?"],
       };
     }
     if (t.includes("deal") || t.includes("today")) {
