@@ -343,7 +343,7 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
       if (t.includes("change") || t.includes("cancel")) {
         stageRef.current = "idle";
         return {
-          text: "You can change or cancel an order while it's still being prepared. The quickest way is to call us on +61 401 402 736 — or I can pass you to our team right here and they'll sort it out for you. Would you like me to pass you on?",
+          text: `You can change or cancel an order while it's still being prepared. The quickest way is to call us on ${STORE.phone} — or I can pass you to our team right here and they'll sort it out for you. Would you like me to pass you on?`,
           chips: ["Talk to staff", "No thanks"],
         };
       }
@@ -561,6 +561,11 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
           <h2>Cottage AI Chat</h2>
           <p>136 Avoca Street, Randwick · Open 10 AM – 10 PM</p>
         </div>
+        <a className="chat-call" href={STORE.phoneHref} aria-label={`Call the store on ${STORE.phone}`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 4h4l1.5 4.5L8 10.5a12 12 0 0 0 5.5 5.5l2-2.5L20 15v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+          </svg>
+        </a>
         <button className="chat-close" type="button" aria-label="Close chat" onClick={onClose}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18" />
