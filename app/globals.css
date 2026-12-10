@@ -470,6 +470,11 @@ footer .brand span { color: var(--orange); }
   background: var(--card); border: 1px solid var(--line);
   display: grid; place-items: center; flex: 0 0 auto; color: #fff;
 }
+.chat-call {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--grad); border: 1px solid transparent;
+  display: grid; place-items: center; flex: 0 0 auto; color: #fff;
+}
 .chat-body {
   flex: 1; overflow-y: auto; scrollbar-width: none;
   padding: 16px 20px; display: flex; flex-direction: column; gap: 10px;
