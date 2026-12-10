@@ -332,7 +332,7 @@ export default function Home() {
   const [extras, setExtras] = useState([]);
   const [qty, setQty] = useState(1);
 
-  const scrollRef = useRef(null);
+  const scrollRef = useRef(null); const conversationIdRef = useRef("chat-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
 
 
 
@@ -457,7 +457,7 @@ export default function Home() {
     setActiveNav("orders");
   };
 
-  const changeQty = useCallback((key, delta) => {
+  /* Repeat a past order: put exactly those items back into the cart. */ const repeatOrder = (order) => { (order.lines || []).forEach((l) => { if (!l || !l.dish) return; addLine(l.dish, l.size || "", l.extras || [], l.qty || 1, l.unit, (l.key || "").endsWith("|combo")); }); setConfirm(null); showToast("Past order added to your cart."); }; const changeQty = useCallback((key, delta) => {
     setCart((prev) =>
       prev.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0)
     );
@@ -562,7 +562,7 @@ export default function Home() {
         return;
       }
     }
-    setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address });
+    setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address }); if (apiUrl) { fetch(`${apiUrl.replace(/\/$/, "")}/api/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversationIdRef.current, name, phone, email, orderNumber: number, from: "bot", message: "Your order has been confirmed! Order ID: " + number + ". " + fulfil + " · Total " + money(total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon." }), }).catch(() => {}); }
     try {
       const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
       mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
@@ -1047,7 +1047,7 @@ export default function Home() {
               setChatOpen(false);
               setActiveNav("home");
             }}
-            lastOrder={confirm}
+            lastOrder={confirm} conversationId={conversationIdRef.current}
             onOpenDish={(d) => {
               setChatOpen(false);
               setActiveNav("home");
@@ -1253,7 +1253,7 @@ export default function Home() {
   <h3>Your past orders</h3>
  {myOrders.map((o) => (
    <div key={o.number} className="past-order">
-   <b>{o.number}</b> · {o.placedAt ? new Date(o.placedAt).toLocaleDateString() : ""} · {money(o.total)} · Confirmed
+   <b>{o.number}</b> · {o.placedAt ? new Date(o.placedAt).toLocaleDateString() : ""} · {money(o.total)} <button type="button" className="btn-order" onClick={() => repeatOrder(o)}>Repeat order</button> · Confirmed
  {o.lines.map((l) => (
    <div key={l.key}>{l.qty} × {l.label}</div>
    ))}
