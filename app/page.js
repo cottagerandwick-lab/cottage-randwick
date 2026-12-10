@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   CATEGORIES,
   MENU,
@@ -11,11 +12,16 @@ import {
   COMBO_NOTE,
   DEAL_PRICE,
   DELIVERY_FEE,
+  RESERVATION_FEE,
   STORE,
   money,
   dishById,
   sizePrice,
 } from "../lib/menu";
+
+/* AI chatbot — lazy-loaded (next/dynamic, ssr: false) so it costs nothing
+   until Chat is first opened. Fully client-side, no backend needed. */
+const ChatPanel = dynamic(() => import("./components/ChatPanel"), { ssr: false });
 
 /* ------------------------------------------------------------------ */
 /* Unique look: one set of inline SVG line icons, stroke currentColor, */
@@ -57,10 +63,11 @@ function Icon({ name, size = 20 }) {
           <path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" />
         </svg>
       );
-    case "heart":
+    case "chat": // speech bubble — AI chat
       return (
         <svg {...common}>
-          <path d="M12 20.5S3.5 15.5 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.9-8.5 10.9-8.5 10.9Z" />
+          <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" />
+          <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" />
         </svg>
       );
     case "cloche": // Dine-In — serving dome
@@ -269,57 +276,14 @@ function DishCard({ dish, onOpen, onQuickAdd }) {
   );
 }
 
-/* Popular Picks — back to the original look: horizontal slider, big photo
-   on top, heart, name, price left, orange square + button. No rating stars,
-   no Bestseller/Hot tag. */
-function PickCard({ dish, onOpen, onQuickAdd, isFav, onToggleFav }) {
-  return (
-    <button className="card" onClick={() => onOpen(dish)} type="button">
-      <div className="thumb">
-        <DishThumb dish={dish} />
-        <span
-          className={`card-heart${isFav ? " saved" : ""}`}
-          role="button"
-          aria-label={isFav ? `Remove ${dish.name} from favorites` : `Save ${dish.name} to favorites`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleFav(dish);
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" />
-          </svg>
-        </span>
-      </div>
-      <div className="body">
-        <h3>{dish.name}</h3>
-        <div className="row">
-          <span className="price">{money(dish.price)}</span>
-          <span
-            className="add-btn"
-            role="button"
-            aria-label={`Add ${dish.name} to cart`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickAdd(dish);
-            }}
-          >
-            <span className="plus">+</span>
-          </span>
-        </div>
-      </div>
-    </button>
-  );
-}
-
 export default function Home() {
   const [category, setCategory] = useState("burgers");
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState(null);
-  const [sheet, setSheet] = useState(null); // "orders" | "favorites" | null
+  const [sheet, setSheet] = useState(null); // "orders" | "reserve" | null
   const [drawer, setDrawer] = useState(false);
   const [cart, setCart] = useState([]);
-  const [favs, setFavs] = useState([]);
+  const [chatOpen, setChatOpen] = useState(false);
   const [fulfil, setFulfil] = useState("Dine-In");
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
@@ -482,14 +446,6 @@ export default function Home() {
     setConfirm(null);
     setSheet("orders");
     setActiveNav("orders");
-  };
-
-  const toggleFav = (dish) => {
-    setFavs((prev) => {
-      const has = prev.some((f) => f.id === dish.id);
-      showToast(has ? "Removed from favorites" : "Saved to favorites");
-      return has ? prev.filter((f) => f.id !== dish.id) : [...prev, dish];
-    });
   };
 
   const changeQty = useCallback((key, delta) => {
@@ -681,6 +637,12 @@ export default function Home() {
 
   const nav = (id) => {
     setDrawer(false);
+    if (id === "chat") {
+      setSheet(null);
+      setChatOpen(true);
+      setActiveNav("chat");
+      return;
+    }
     if (id === "home") {
       setSheet(null);
       setActiveNav("home");
@@ -1052,15 +1014,33 @@ export default function Home() {
           </button>
           <button
             type="button"
-            className={activeNav === "favorites" ? "active" : ""}
-            onClick={() => nav("favorites")}
+            className={activeNav === "chat" ? "active" : ""}
+            onClick={() => nav("chat")}
           >
             <span className="ic">
-              <Icon name="heart" size={20} />
+              <Icon name="chat" size={20} />
             </span>
-            <span>Favorites</span>
+            <span>Chat</span>
           </button>
         </nav>
+
+        {/* AI chatbot — full-page chat view, takes over the whole page.
+            Lazy-loaded: the component (and its code) only loads when Chat
+            is first opened. The X button in the corner closes it. */}
+        {chatOpen ? (
+          <ChatPanel
+            onClose={() => {
+              setChatOpen(false);
+              setActiveNav("home");
+            }}
+            lastOrder={confirm}
+            onOpenDish={(d) => {
+              setChatOpen(false);
+              setActiveNav("home");
+              openDetail(d);
+            }}
+          />
+        ) : null}
 
         {/* Drawer */}
         {drawer ? (
@@ -1075,7 +1055,7 @@ export default function Home() {
                 <button type="button" onClick={() => nav("menu")}>Menu</button>
                 <button type="button" onClick={() => nav("orders")}>Orders ({cartCount})</button>
                 <button type="button" onClick={() => nav("reserve")}>Reserve a Table</button>
-                <button type="button" onClick={() => nav("favorites")}>Favorites</button>
+                <button type="button" onClick={() => nav("chat")}>Chat</button>
                 <button type="button" onClick={() => nav("visit")}>Visit Our Store</button>
               </nav>
               <div className="foot">
@@ -1103,24 +1083,17 @@ export default function Home() {
                     <Icon name="back" size={19} />
                   </button>
                   <button
-                    className={`heart-btn${favs.some((f) => f.id === detail.id) ? " saved" : ""}`}
+                    className="chat-with-us-btn"
                     type="button"
-                    aria-label="Save to favorites"
-                    onClick={() => toggleFav(detail)}
+                    aria-label="Chat with us"
+                    onClick={() => {
+                      setDetail(null);
+                      setChatOpen(true);
+                      setActiveNav("chat");
+                    }}
                   >
-                    <svg
-                      width="19"
-                      height="19"
-                      viewBox="0 0 24 24"
-                      fill={favs.some((f) => f.id === detail.id) ? "currentColor" : "none"}
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 20.5S3.5 15.5 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.9-8.5 10.9-8.5 10.9Z" />
-                    </svg>
+                    <Icon name="chat" size={18} />
+                    <span>Chat with us</span>
                   </button>
                 </div>
               </div>
@@ -1428,7 +1401,7 @@ export default function Home() {
           </>
         ) : null}
 
-        {/* Favorites sheet */}
+        {/* Reserve a table sheet */}
         {sheet === "reserve" ? (
           <>
             <div className="sheet-backdrop" onClick={closeSheet} />
@@ -1452,6 +1425,9 @@ export default function Home() {
                         Note: {resConfirm.note}
                       </>
                     ) : null}
+                    <br />
+                    Table reservation fee: {money(RESERVATION_FEE)} — payable by card once
+                    card payments go live. No charge has been taken yet.
                     <br />
                     A confirmation email will be sent to {resConfirm.email}.
                     <br />
@@ -1551,6 +1527,10 @@ export default function Home() {
                       />
                     </label>
                     {resError ? <p className="form-error">{resError}</p> : null}
+                    <p className="empty" style={{ margin: "0" }}>
+                      Table reservation fee: <b style={{ color: "#fff" }}>{money(RESERVATION_FEE)}</b> — payable
+                      by card once card payments go live. No charge is taken yet.
+                    </p>
                     <button type="button" className="btn-primary" onClick={placeReservation}>
                       <span>Confirm Reservation</span>
                     </button>
@@ -1561,39 +1541,6 @@ export default function Home() {
           </>
         ) : null}
 
-        {sheet === "favorites" ? (
-          <>
-            <div className="sheet-backdrop" onClick={closeSheet} />
-            <div className="sheet" role="dialog" aria-label="Favorites">
-              <div className="sheet-head">
-                <h2>Favorites</h2>
-                <button className="icon-btn" type="button" aria-label="Close" onClick={closeSheet}>
-                  <Icon name="close" size={17} />
-                </button>
-              </div>
-              <div className="order-list">
-                {favs.length === 0 ? (
-                  <p className="empty">No favorites yet. Tap the heart on any dish to save it here.</p>
-                ) : (
-                  favs.map((d) => (
-                    <div className="order-line" key={d.id}>
-                      <div className="thumb">
-                        <DishThumb dish={d} />
-                      </div>
-                      <div className="info">
-                        <b>{d.name}</b>
-                        <span>{money(d.price)}</span>
-                      </div>
-                      <button className="add-btn" type="button" aria-label={`Add ${d.name}`} onClick={() => quickAdd(d)}>
-                        <span className="plus">+</span>
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </>
-        ) : null}
       </div>
     </>
   );
