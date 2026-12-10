@@ -297,6 +297,10 @@ export default function Home() {
   const [showDetails, setShowDetails] = useState(false); // Place Order first, then name/phone/email, then Confirm Order
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
+  const [myOrders, setMyOrders] = useState([]);
+  useEffect(() => {
+    try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {}
+  }, [confirm]);
   // Table reservation — date, time (10 AM – 9:30 PM slots), guests, contact.
   const [resDate, setResDate] = useState("");
   const [resTime, setResTime] = useState("7:00 PM");
@@ -554,6 +558,11 @@ export default function Home() {
       }
     }
     setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address });
+    try {
+      const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
+      mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
+      localStorage.setItem("cottage-my-orders", JSON.stringify(mine.slice(0, 20)));
+    } catch (e) {}
     setCart([]);
     setCustName("");
     setCustPhone("");
@@ -1234,6 +1243,19 @@ export default function Home() {
                   <button type="button" className="btn-primary" onClick={closeSheet}>
                     <span>Back to Home</span>
                   </button>
+{myOrders.length > 0 ? (
+  <div className="past-orders">
+  <h3>Your past orders</h3>
+ {myOrders.map((o) => (
+   <div key={o.number} className="past-order">
+   <b>{o.number}</b> · {o.placedAt ? new Date(o.placedAt).toLocaleDateString() : ""} · {money(o.total)} · Confirmed
+ {o.lines.map((l) => (
+   <div key={l.key}>{l.qty} × {l.label}</div>
+   ))}
+</div>
+  ))}
+</div>
+    ) : null}
                 </div>
               ) : (
                 <>
