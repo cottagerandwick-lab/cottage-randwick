@@ -24,6 +24,7 @@ import {
   RESERVATION_FEE,
   money,
 } from "../../lib/menu";
+const CHAT_API = "https://cottage-randwick-api.cottagerandwick.workers.dev";
 
 /* Sample orders the bot can look up in-page (no backend yet). CR-1042 is
    a real sample order from the admin panel ($81.00, Preparing). The order
@@ -171,6 +172,9 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
   const [chips, setChips] = useState(OPENING_CHIPS);
   const stageRef = useRef("await-order-id"); // idle | await-order-id | await-issue | await-complaint — the chat opens asking for the order ID first
   const orderRef = useRef(null); // { number, status, fulfil, total, items } | null
+  const conversationIdRef = useRef(
+    "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+    );
   const lastDishRef = useRef(null);
   const handedOffRef = useRef(false);
   const timersRef = useRef([]);
@@ -185,6 +189,10 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
       timers.forEach((t) => clearTimeout(t));
     };
   }, []);
+  useEffect(() => {
+    saveChat("bot", "G'day, and welcome to Cottage Randwick! Could you please share your order ID first so I can help you with your order? It's on your confirmation and looks like CR-1234.\n\nI'll just need that before we get started.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const schedule = (fn, ms) => {
     const id = setTimeout(fn, ms);
@@ -192,7 +200,30 @@ export default function ChatPanel({ onClose, lastOrder, onOpenDish }) {
   };
 
   // Keep the rendered list capped so a long chat can never slow the page.
+  // Save one exchange to D1 — fire-and-forget, never blocks the chat.
+  const saveChat = (from, text) => {
+    try {
+      const o = orderRef.current;
+      const lo = lastOrder || {};
+      fetch(`${CHAT_API}/api/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId: conversationIdRef.current,
+          name: (o && o.name) || lo.name || "Guest",
+          phone: lo.phone || "",
+          email: lo.email || "",
+          orderNumber: (o && o.number) || lo.number || "",
+          from, // "customer" | "bot"
+          message: text,
+        }),
+      }).catch(() => {});
+    } catch (e) {}
+  };
   const push = (msg) => {
+    if (msg.from === "user") saveChat("customer", msg.text);
+    if (msg.from === "bot") saveChat("bot", msg.text);
+    if (msg.from === "system") saveChat("bot", msg.text);
     setMessages((prev) => [...prev, msg].slice(-60));
   };
   const pushBot = (reply) => {
