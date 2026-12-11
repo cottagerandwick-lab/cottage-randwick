@@ -104,6 +104,8 @@ export const SquareCardField = forwardRef(function SquareCardField(props, ref) {
         amount: Number(amount).toFixed(2),
         currencyCode: "AUD",
         intent: "CHARGE",
+        customerInitiated: true,
+        sellerKeyedIn: false,
         billingContact: {
           givenName: String(name || "").split(" ")[0] || undefined,
           familyName: String(name || "").split(" ").slice(1).join(" ") || undefined,
