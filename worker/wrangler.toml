@@ -18,3 +18,5 @@ database_id = "09ff1f68-6e65-49c8-83b4-0883ee307fc0"
 # (9:00 AM Sydney AEDT). Gated by FOLLOWUPS_ENABLED in the dashboard.
 [triggers]
 crons = ["0 22 */2 * *"]
+
+# Square checkout deploy trigger — 11 Dec 2026
