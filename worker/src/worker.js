@@ -671,6 +671,18 @@ function audCents(amount) {
   return Math.round((n + Number.EPSILON) * 100);
 }
 
+// Square requires buyer_phone_number in E.164 (+61...). Customers type
+// 04xx xxx xxx or 4xx xxx xxx — normalise AU numbers, omit anything else
+// rather than failing the payment (CR-7998 declined for this reason).
+function normalizeAuPhone(raw) {
+  const digits = String(raw || "").replace(/[^\d+]/g, "");
+  if (/^\+61[2-478]\d{8}$/.test(digits)) return digits;
+  if (/^61[2-478]\d{8}$/.test(digits)) return `+${digits}`;
+  if (/^0[2-478]\d{8}$/.test(digits)) return `+61${digits.slice(1)}`;
+  if (/^[2-478]\d{8}$/.test(digits)) return `+61${digits}`;
+  return undefined;
+}
+
 function squareConfig(env = {}) {
   const environment = String(env.SQUARE_ENVIRONMENT || "sandbox").toLowerCase();
   return {
@@ -978,7 +990,7 @@ async function processSquareCardOrder({ env = {}, order, lines, payment, fetchIm
         reference_id: String(order.number),
         autocomplete: true,
         buyer_email_address: order.email || undefined,
-        buyer_phone_number: order.phone || undefined,
+        buyer_phone_number: normalizeAuPhone(order.phone),
         ...(payment.verificationToken
           ? { verification_token: payment.verificationToken }
           : {}),
