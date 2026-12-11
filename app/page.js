@@ -574,6 +574,7 @@ export default function Home() {
       const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
       mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
       localStorage.setItem("cottage-my-orders", JSON.stringify(mine.slice(0, 20)));
+      setMyOrders(mine.slice(0, 20));
     } catch (e) {}
     setCart([]);
     setCustName("");
@@ -1417,6 +1418,26 @@ export default function Home() {
                         )}
                       </div>
                     </>
+                  ) : null}
+                  {myOrders.length > 0 ? (
+                    <div style={{ marginTop: 22 }}>
+                      <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Your orders</h3>
+                      {myOrders.map((o) => (
+                        <div key={o.number} style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "12px 16px", marginBottom: 10, fontSize: 14, lineHeight: 1.7 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                            <b>{o.number}</b>
+                            <span>{o.placedAt ? new Date(o.placedAt).toLocaleDateString() : ""} · {o.fulfil || ""} · Confirmed</span>
+                          </div>
+                          {(o.lines || []).map((l) => (
+                            <div key={l.key || l.label}>{l.qty} × {l.label} — {money((l.unit || 0) * (l.qty || 1))}</div>
+                          ))}
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                            <b>Total: {money(o.total)}</b>
+                            <button type="button" className="btn-order" onClick={() => repeatOrder(o)}>Repeat order</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : null}
                 </>
               )}
