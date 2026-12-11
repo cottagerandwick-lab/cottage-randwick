@@ -24,6 +24,31 @@ import {
 const ChatPanel = dynamic(() => import("./components/ChatPanel"), { ssr: false });
 import { SquareCardField, newAttemptId } from "./SquareCardField";
 
+// Online ordering hours (Australia/Sydney): Sun-Thu 11:00-22:00,
+// Fri-Sat 11:00-24:00. Worker enforces this too; this is the UX notice.
+function orderingOpenNow() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-AU", {
+      timeZone: "Australia/Sydney",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date());
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+    let hour = parseInt(get("hour"), 10);
+    if (hour === 24) hour = 0;
+    const minutes = hour * 60 + parseInt(get("minute"), 10);
+    const day = get("weekday");
+    const close = day === "Fri" || day === "Sat" ? 24 * 60 : 22 * 60;
+    return minutes >= 11 * 60 && minutes < close;
+  } catch (e) {
+    return true;
+  }
+}
+const ORDERING_CLOSED_MSG =
+  "Online ordering is closed right now. We take online orders Sunday to Thursday 11am\u201310pm and Friday to Saturday 11am\u201312am.";
+
 /* Delivery is OFF for now (Faraz, 11 Dec 2026): online orders are
    Pickup and Dine-In only; Delivery shows as unavailable and no
    delivery fee is ever added. To re-enable delivery later: set this
@@ -308,6 +333,13 @@ export default function Home() {
   const cardRef = useRef(null);
   const clientAttemptRef = useRef(null); // {id, sig} reused on retry
   const [paying, setPaying] = useState(false);
+  const [orderingOpen, setOrderingOpen] = useState(true);
+  useEffect(() => {
+    const tick = () => setOrderingOpen(orderingOpenNow());
+    tick();
+    const id = setInterval(tick, 60000);
+    return () => clearInterval(id);
+  }, []);
   const [myOrders, setMyOrders] = useState([]); const savedDetailsLoadedRef = useRef(false);
   useEffect(() => {
     try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {} if (!savedDetailsLoadedRef.current) { savedDetailsLoadedRef.current = true; try { const savedDetails = JSON.parse(localStorage.getItem("cottage-customer-details") || "null"); if (savedDetails) { if (savedDetails.name) setCustName(savedDetails.name); if (savedDetails.phone) setCustPhone(savedDetails.phone); if (savedDetails.email) setCustEmail(savedDetails.email); if (savedDetails.address) setCustAddress(savedDetails.address); if (["Dine-In", "Pickup", "Delivery"].includes(savedDetails.fulfil)) setFulfil(savedDetails.fulfil === "Delivery" && !DELIVERY_ENABLED ? "Pickup" : savedDetails.fulfil); } } catch (e) {} }
@@ -527,6 +559,10 @@ export default function Home() {
   const placeOrder = async () => {
     // Card-only online ordering via Square. The order is confirmed ONLY
     // after the Worker reports the Square payment as paid.
+    if (!orderingOpenNow()) {
+      setFormError(ORDERING_CLOSED_MSG);
+      return;
+    }
     if (paying) return;
     const name = custName.trim();
     const phone = custPhone.trim();
@@ -1489,9 +1525,12 @@ export default function Home() {
                           <span>{money(cartTotal + deliveryFeeShown)}</span>
                         </div>
                       </div>
+                      {!orderingOpen ? (
+                        <p className="form-error">{ORDERING_CLOSED_MSG} Please call the store on {STORE.phone}.</p>
+                      ) : null}
                       <div className="place-wrap">
                         {showDetails ? (
-                          <button type="button" className="btn-primary" onClick={placeOrder} disabled={paying}>
+                          <button type="button" className="btn-primary" onClick={placeOrder} disabled={paying || !orderingOpen}>
                             <span>{paying ? "Processing payment…" : `Checkout — Pay & Confirm Order · ${money(cartTotal + deliveryFeeShown)}`}</span>
                           </button>
                         ) : (
