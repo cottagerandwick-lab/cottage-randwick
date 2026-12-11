@@ -1,38 +1,20 @@
 name = "cottage-randwick-api"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-12-01"
+keep_vars = true
 
-# D1 = the ONE database for Cottage Randwick orders (Cloudflare, like EK415).
-# Create it first (needs Faraz's browser / Cloudflare dashboard, in the
-# cottagerandwick@gmail.com account — NOT the rajputfaraz086 account):
-#   wrangler d1 create cottage-randwick-orders
-# then paste the returned database_id below, replacing the placeholder.
+# D1 = the ONE database for Cottage Randwick orders (Cloudflare).
 [[d1_databases]]
 binding = "DB"
 database_name = "cottage-randwick-orders"
-database_id = "REPLACE-WITH-REAL-DATABASE-ID"
+database_id = "09ff1f68-6e65-49c8-83b4-0883ee307fc0"
 
-# ADMIN_PIN is a secret, never written here. Set it with:
-#   wrangler secret put ADMIN_PIN
-# (Faraz picks the PIN; the admin orders list needs it. Without it, the
-# admin list fails closed — customers can still place orders.)
-#
-# Follow-up email automation (every 2–3 days after an order, via Amazon SES):
-# the Worker runs on a Cron Trigger — every 2 days at 22:00 UTC, which is
-# 9:00 AM Sydney time (AEDT). It emails customers whose order was placed
-# 2–3 days ago, once per order, and records it so nobody is emailed twice.
+# Secrets (ADMIN_PIN, SES_*, SQUARE_ACCESS_TOKEN) and variables
+# (SQUARE_LOCATION_ID, SQUARE_ENVIRONMENT, SES_FROM_EMAIL, SES_REGION)
+# live in the Cloudflare dashboard. keep_vars = true preserves them
+# on every deploy. Never write secret values here.
+
+# Follow-up email automation: Cron Trigger every 2 days at 22:00 UTC
+# (9:00 AM Sydney AEDT). Gated by FOLLOWUPS_ENABLED in the dashboard.
 [triggers]
 crons = ["0 22 */2 * *"]
-#
-# SES secrets (set with `wrangler secret put ...`, never in chat or code):
-#   SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY — IAM user with SES SendEmail
-#   SES_REGION — e.g. ap-southeast-2 (Sydney)
-#   SES_FROM_EMAIL — verified sender, e.g. orders@cottagerandwick.com.au
-# NOTE: a new SES account starts in sandbox — it can only email verified
-# addresses until Amazon approves production access. Until then the
-# automation runs but SES will reject mail to unverified customers.
-# Deploy — from worker/:
-#   npx wrangler d1 execute cottage-randwick-orders --file=schema.sql --remote
-#   npx wrangler deploy
-# Note the Worker URL it prints and put it in the Pages project as
-# NEXT_PUBLIC_API_URL, then redeploy Pages so the site posts orders to it.
