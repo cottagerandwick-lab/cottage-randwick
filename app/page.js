@@ -22,6 +22,13 @@ import {
 /* AI chatbot — lazy-loaded (next/dynamic, ssr: false) so it costs nothing
    until Chat is first opened. Fully client-side, no backend needed. */
 const ChatPanel = dynamic(() => import("./components/ChatPanel"), { ssr: false });
+import { SquareCardField, newAttemptId } from "./SquareCardField";
+
+/* Delivery is OFF for now (Faraz, 11 Dec 2026): online orders are
+   Pickup and Dine-In only; Delivery shows as unavailable and no
+   delivery fee is ever added. To re-enable delivery later: set this
+   flag to true AND set Worker var DELIVERY_ENABLED=true (both). */
+const DELIVERY_ENABLED = false;
 
 /* ------------------------------------------------------------------ */
 /* Unique look: one set of inline SVG line icons, stroke currentColor, */
@@ -298,9 +305,12 @@ export default function Home() {
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [chatBadge, setChatBadge] = useState(false);
+  const cardRef = useRef(null);
+  const clientAttemptRef = useRef(null); // {id, sig} reused on retry
+  const [paying, setPaying] = useState(false);
   const [myOrders, setMyOrders] = useState([]); const savedDetailsLoadedRef = useRef(false);
   useEffect(() => {
-    try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {} if (!savedDetailsLoadedRef.current) { savedDetailsLoadedRef.current = true; try { const savedDetails = JSON.parse(localStorage.getItem("cottage-customer-details") || "null"); if (savedDetails) { if (savedDetails.name) setCustName(savedDetails.name); if (savedDetails.phone) setCustPhone(savedDetails.phone); if (savedDetails.email) setCustEmail(savedDetails.email); if (savedDetails.address) setCustAddress(savedDetails.address); if (["Dine-In", "Pickup", "Delivery"].includes(savedDetails.fulfil)) setFulfil(savedDetails.fulfil); } } catch (e) {} }
+    try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {} if (!savedDetailsLoadedRef.current) { savedDetailsLoadedRef.current = true; try { const savedDetails = JSON.parse(localStorage.getItem("cottage-customer-details") || "null"); if (savedDetails) { if (savedDetails.name) setCustName(savedDetails.name); if (savedDetails.phone) setCustPhone(savedDetails.phone); if (savedDetails.email) setCustEmail(savedDetails.email); if (savedDetails.address) setCustAddress(savedDetails.address); if (["Dine-In", "Pickup", "Delivery"].includes(savedDetails.fulfil)) setFulfil(savedDetails.fulfil === "Delivery" && !DELIVERY_ENABLED ? "Pickup" : savedDetails.fulfil); } } catch (e) {} }
   }, [confirm]);
   // Table reservation — date, time (10 AM – 9:30 PM slots), guests, contact.
   const [resDate, setResDate] = useState("");
@@ -458,7 +468,7 @@ export default function Home() {
     setActiveNav("orders");
   };
 
-  /* Repeat a past order: put exactly those items back into the cart. */ const repeatOrder = (order) => { const validLines = (order.lines || []).filter((l) => l && l.dish); if (!validLines.length) { showToast("This past order cannot be repeated."); return; } setCart([]); validLines.forEach((l) => { if (!l || !l.dish) return; addLine(l.dish, l.size || "", l.extras || [], l.qty || 1, l.unit, (l.key || "").endsWith("|combo")); }); setConfirm(null); if (["Dine-In", "Pickup", "Delivery"].includes(order.fulfil)) setFulfil(order.fulfil); if (order.name) setCustName(order.name); if (order.phone) setCustPhone(order.phone); if (order.email) setCustEmail(order.email); if (order.address) setCustAddress(order.address); setFormError(""); setSheet("orders"); setActiveNav("orders"); setShowDetails(true); showToast("Past order ready at checkout."); }; const changeQty = useCallback((key, delta) => {
+  /* Repeat a past order: put exactly those items back into the cart. */ const repeatOrder = (order) => { const validLines = (order.lines || []).filter((l) => l && l.dish); if (!validLines.length) { showToast("This past order cannot be repeated."); return; } setCart([]); validLines.forEach((l) => { if (!l || !l.dish) return; addLine(l.dish, l.size || "", l.extras || [], l.qty || 1, l.unit, (l.key || "").endsWith("|combo")); }); setConfirm(null); if (["Dine-In", "Pickup", "Delivery"].includes(order.fulfil)) setFulfil(order.fulfil === "Delivery" && !DELIVERY_ENABLED ? "Pickup" : order.fulfil); if (order.name) setCustName(order.name); if (order.phone) setCustPhone(order.phone); if (order.email) setCustEmail(order.email); if (order.address) setCustAddress(order.address); setFormError(""); setSheet("orders"); setActiveNav("orders"); setShowDetails(true); showToast("Past order ready at checkout."); }; const changeQty = useCallback((key, delta) => {
     setCart((prev) =>
       prev.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0)
     );
@@ -515,7 +525,9 @@ export default function Home() {
   };
 
   const placeOrder = async () => {
-    // Details first, then confirm: name + phone + email always; address for Delivery.
+    // Card-only online ordering via Square. The order is confirmed ONLY
+    // after the Worker reports the Square payment as paid.
+    if (paying) return;
     const name = custName.trim();
     const phone = custPhone.trim();
     const email = custEmail.trim();
@@ -528,22 +540,48 @@ export default function Home() {
       setFormError("Please enter a valid email address.");
       return;
     }
+    if (fulfil === "Delivery" && !DELIVERY_ENABLED) {
+      // Delivery is off for now — never send a Delivery order or fee.
+      setFulfil("Pickup");
+      setFormError("Delivery is unavailable right now. Please choose Pickup or Dine-In.");
+      return;
+    }
     if (fulfil === "Delivery" && !address) {
       setFormError("Please enter your delivery address.");
       return;
     }
-    if (confirm && confirm.pending) return; try { localStorage.setItem("cottage-customer-details", JSON.stringify({ name, phone, email, address, fulfil })); } catch (e) {}
-    setFormError("");
-    const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
-    const snapshot = cart;
-    /* Instant banner: tick circle + confirmation show the moment Confirm
-       is tapped; the order number fills in when the save returns. */
-    setConfirm({ number: "…", lines: snapshot, fulfil, total, name, phone, email, address, pending: true });
-    // Save the order to D1 when the Worker is configured (NEXT_PUBLIC_API_URL).
-    // Until then the order is confirmed on screen only, as before.
-    let number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
+    if (confirm && confirm.pending) return;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-    if (apiUrl) {
+    if (!apiUrl) {
+      setFormError("Card payment is not available right now. Please call the store.");
+      return;
+    }
+    try { localStorage.setItem("cottage-customer-details", JSON.stringify({ name, phone, email, address, fulfil })); } catch (e) {}
+    setFormError("");
+    const deliveryFee = DELIVERY_ENABLED && fulfil === "Delivery" ? DELIVERY_FEE : 0;
+    const total = cartTotal + deliveryFee;
+    const snapshot = cart;
+    const lines = cart.map((l) => ({ label: l.label, qty: l.qty, unit: l.unit }));
+    // One clientAttemptId per unchanged checkout: a retry after a decline
+    // reuses the same Cottage order; changing the cart starts a new attempt.
+    const sig = JSON.stringify({ fulfil, total, lines: lines.map((l) => [l.label, l.qty, l.unit]) });
+    if (!clientAttemptRef.current || clientAttemptRef.current.sig !== sig) {
+      clientAttemptRef.current = { id: newAttemptId("checkout"), sig };
+    }
+    setPaying(true);
+    try {
+      // Tokenize the card BEFORE showing any banner or posting the order.
+      let tok;
+      try {
+        tok = await cardRef.current.tokenize({ amount: total, name, email, phone, address });
+      } catch (e) {
+        setFormError((e && e.message) || "Please check your card details and try again.");
+        return;
+      }
+      // Pending banner: "Processing payment…" — never "confirmed" yet.
+      setConfirm({ number: "…", lines: snapshot, fulfil, total, name, phone, email, address, pending: true });
+      let data = null;
+      let resOk = false;
       try {
         const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/orders`, {
           method: "POST",
@@ -554,36 +592,53 @@ export default function Home() {
             phone,
             email,
             address,
-            lines: cart.map((l) => ({ label: l.label, qty: l.qty, unit: l.unit })),
+            lines,
             subtotal: cartTotal,
-            deliveryFee: fulfil === "Delivery" ? DELIVERY_FEE : 0,
+            deliveryFee,
             total,
+            paymentMethod: "card",
+            sourceId: tok.sourceId,
+            verificationToken: tok.verificationToken,
+            clientAttemptId: clientAttemptRef.current.id,
+            paymentAttemptId: newAttemptId("pay"),
           }),
         });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Order could not be saved.");
-        number = data.number || number;
+        resOk = res.ok;
+        data = await res.json().catch(() => null);
       } catch (e) {
+        // Network failure: payment state unknown. Keep cart + details; a
+        // retry reuses clientAttemptId, so the Worker returns the paid
+        // order instead of charging again if the first attempt succeeded.
         setConfirm(null);
-        setFormError("Order could not be saved — please try again or call the store.");
+        setFormError("Payment could not be completed — please check your connection and try again, or call the store.");
         return;
       }
+      if (!resOk || !data || !data.ok || data.paymentStatus !== "paid") {
+        // Declined/failed: keep cart and details, no confirmation, no
+        // my-orders save, no chat confirmation. Customer can retry.
+        setConfirm(null);
+        setFormError((data && data.error) || "Payment was declined — please check your card and try again.");
+        return;
+      }
+      const number = data.number;
+      setConfirm({ number, lines: snapshot, fulfil, total, name, phone, email, address, pending: false });
+      setChatBadge(true);
+      fetch(`${apiUrl.replace(/\/$/, "")}/api/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversationIdRef.current, name, phone, email, orderNumber: number, from: "bot", message: "Your order has been confirmed! Order ID: " + number + ". " + fulfil + " · Total " + money(total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon." }) }).catch(() => {});
+      try {
+        const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
+        mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
+        localStorage.setItem("cottage-my-orders", JSON.stringify(mine.slice(0, 20)));
+        setMyOrders(mine.slice(0, 20));
+      } catch (e) {}
+      setCart([]);
+      clientAttemptRef.current = null;
+      /* keep customer details for next time */
+      setShowDetails(false);
+      setAddrOpen(false);
+      setAddrSuggest([]);
+    } finally {
+      setPaying(false);
     }
-    setConfirm({ number, lines: snapshot, fulfil, total, name, phone, email, address, pending: false }); setChatBadge(true); if (apiUrl) { fetch(`${apiUrl.replace(/\/$/, "")}/api/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversationIdRef.current, name, phone, email, orderNumber: number, from: "bot", message: "Your order has been confirmed! Order ID: " + number + ". " + fulfil + " · Total " + money(total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon." }), }).catch(() => {}); }
-    try {
-      const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
-      mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
-      localStorage.setItem("cottage-my-orders", JSON.stringify(mine.slice(0, 20)));
-      setMyOrders(mine.slice(0, 20));
-    } catch (e) {}
-    setCart([]);
-    /* keep customer details for next time */
-    /* keep customer details for next time */
-    /* keep customer details for next time */
-    /* keep customer details for next time */
-    setShowDetails(false);
-    setAddrOpen(false);
-    setAddrSuggest([]);
   };
 
   // Table reservation — date, time, guests, contact. Saved to D1 when the
@@ -700,6 +755,7 @@ export default function Home() {
   const popular = POPULAR_IDS.map(dishById).filter(Boolean);
   const favourites = FAVOURITE_IDS.map(dishById).filter(Boolean);
   const fulfilIcons = { "Dine-In": "cloche", Pickup: "bag", Delivery: "truck" };
+  const deliveryFeeShown = DELIVERY_ENABLED && fulfil === "Delivery" ? DELIVERY_FEE : 0;
 
   return (
     <>
@@ -750,7 +806,7 @@ export default function Home() {
             <h1>
               Delicious Food
               <br />
-              <span>Delivered Fast!</span>
+              <span>{DELIVERY_ENABLED ? "Delivered Fast!" : "Fresh &amp; Fast!"}</span>
             </h1>
             <p>
               Arabic shawarma, smashed burgers &amp; grilled favourites from our kitchen at{" "}
@@ -761,19 +817,30 @@ export default function Home() {
 
           {/* Dine-In / Pickup / Delivery */}
           <div className="pills" role="group" aria-label="How would you like your order?">
-            {["Dine-In", "Pickup", "Delivery"].map((p) => (
+            {["Dine-In", "Pickup", "Delivery"].map((p) => {
+              const unavailable = p === "Delivery" && !DELIVERY_ENABLED;
+              return (
               <button
                 key={p}
                 type="button"
-                className={`pill${fulfil === p ? " active" : ""}`}
-                onClick={() => setFulfil(p)}
+                className={`pill${fulfil === p && !unavailable ? " active" : ""}`}
+                onClick={() => { if (!unavailable) setFulfil(p); }}
+                disabled={unavailable}
+                aria-disabled={unavailable || undefined}
+                aria-label={unavailable ? "Delivery unavailable for now" : p}
+                title={unavailable ? "Delivery unavailable for now" : undefined}
+                style={unavailable ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
               >
                 <span className="ic">
                   <Icon name={fulfilIcons[p]} size={17} />
                 </span>
-                <span>{p}</span>
+                <span style={unavailable ? { display: "flex", flexDirection: "column", lineHeight: 1.15 } : undefined}>
+                  {p}
+                  {unavailable ? <small style={{ fontSize: 9.5, fontWeight: 600 }}>unavailable</small> : null}
+                </span>
               </button>
-            ))}
+              );
+            })}
           </div>
 
           {/* Search */}
@@ -946,7 +1013,7 @@ export default function Home() {
             <div className="section-head">
               <h2>Cottage Favourites</h2>
             </div>
-            <p className="section-sub">The dishes Randwick comes back for — dine-in, pickup or delivery.</p>
+            <p className="section-sub">The dishes Randwick comes back for — {DELIVERY_ENABLED ? "dine-in, pickup or delivery" : "dine-in or pickup"}.</p>
             <div className="grid">
               {favourites.map((d) => (
                 <DishCard key={d.id} dish={d} onOpen={openDetail} onQuickAdd={quickAdd} />
@@ -1010,7 +1077,7 @@ export default function Home() {
             <br />
             {STORE.phone} · {STORE.email}
             <br />
-            Open {STORE.hoursLine} · Dine-in · Pickup · Delivery
+            Open {STORE.hoursLine} · Dine-in · Pickup{DELIVERY_ENABLED ? " · Delivery" : ""}
           </footer>
         </main>
 
@@ -1226,10 +1293,14 @@ export default function Home() {
             <div className="sheet" role="dialog" aria-label="Your order">
               {confirm ? (
                 <div className="confirm">
-                  <div className="tick">✓</div>
-                  <h2>Your order has been confirmed.</h2>
+                  <div className="tick">{confirm.pending ? "…" : "✓"}</div>
+                  <h2>{confirm.pending ? "Processing payment…" : "Your order has been confirmed."}</h2>
                   <p>
-                    Order number <b style={{ color: "#fff" }}>{confirm.number}</b> · {confirm.fulfil}
+                    {confirm.pending ? (
+                      <>Processing your payment securely through Square. Please do not close this page.</>
+                    ) : (
+                      <>Order number <b style={{ color: "#fff" }}>{confirm.number}</b> · {confirm.fulfil}</>
+                    )}
                     <br />
                     {confirm.name} · {confirm.phone}
                     <br />
@@ -1240,10 +1311,14 @@ export default function Home() {
                         {confirm.address}
                       </>
                     ) : null}
-                    <br />
-                    A confirmation email will be sent to {confirm.email}.
-                    <br />
-                    Please call the store on {STORE.phone} to confirm your order.
+                    {confirm.pending ? null : (
+                      <>
+                        <br />
+                        A confirmation email will be sent to {confirm.email}.
+                        <br />
+                        Please call the store on {STORE.phone} to confirm your order.
+                      </>
+                    )}
                   </p>
                   <div className="lines">
                     {confirm.lines.map((l) => (
@@ -1255,8 +1330,8 @@ export default function Home() {
                       <b>Total: {money(confirm.total)}</b>
                     </div>
                   </div>
-                  <button type="button" className="btn-primary" onClick={closeSheet}>
-                    <span>Back to Home</span>
+                  <button type="button" className="btn-primary" onClick={closeSheet} disabled={confirm.pending}>
+                    <span>{confirm.pending ? "Processing payment…" : "Back to Home"}</span>
                   </button>
                 </div>
               ) : (
@@ -1268,16 +1343,27 @@ export default function Home() {
                     </button>
                   </div>
                   <div className="fulfil">
-                    {["Dine-In", "Pickup", "Delivery"].map((f) => (
+                    {["Dine-In", "Pickup", "Delivery"].map((f) => {
+                      const unavailable = f === "Delivery" && !DELIVERY_ENABLED;
+                      return (
                       <button
                         key={f}
                         type="button"
-                        className={fulfil === f ? "active" : ""}
-                        onClick={() => setFulfil(f)}
+                        className={fulfil === f && !unavailable ? "active" : ""}
+                        onClick={() => { if (!unavailable) setFulfil(f); }}
+                        disabled={unavailable}
+                        aria-disabled={unavailable || undefined}
+                        aria-label={unavailable ? "Delivery unavailable for now" : f}
+                        title={unavailable ? "Delivery unavailable for now" : undefined}
+                        style={unavailable ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
                       >
-                        <span>{f}</span>
+                        <span style={unavailable ? { display: "flex", flexDirection: "column", lineHeight: 1.15 } : undefined}>
+                          {f}
+                          {unavailable ? <small style={{ fontSize: 9.5, fontWeight: 600 }}>unavailable</small> : null}
+                        </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   <div className="order-list">
                     {cart.length === 0 ? (
@@ -1312,12 +1398,13 @@ export default function Home() {
                   </div>
                   {cart.length > 0 ? (
                     <>
-                      {/* Step 1: Place Order. Step 2: your details — name,
-                          phone number and email (plus address for Delivery).
-                          Step 3: Confirm Order places the order. */}
+                      {/* Step 1: Go to Checkout. Step 2: Checkout — your
+                          details and card payment. Step 3: Checkout — Pay &
+                          Confirm Order (confirmed only after payment). */}
                       {showDetails ? (
                         <div className="cust-form">
-                          <h3>Your details</h3>
+                          <h3>Checkout</h3>
+                          <p style={{ margin: 0, fontSize: 13, opacity: 0.75 }}>Your details and card payment — your order is confirmed only after payment succeeds.</p>
                           <input
                             type="text"
                             value={custName}
@@ -1342,7 +1429,7 @@ export default function Home() {
                             aria-label="Email address"
                             autoComplete="email"
                           />
-                          {fulfil === "Delivery" ? (
+                          {DELIVERY_ENABLED && fulfil === "Delivery" ? (
                             <div className="addr-wrap">
                               <input
                                 type="text"
@@ -1383,6 +1470,7 @@ export default function Home() {
                             </div>
                           ) : null}
                           {formError ? <p className="form-error">{formError}</p> : null}
+                          <SquareCardField ref={cardRef} />
                         </div>
                       ) : null}
                       <div className="totals">
@@ -1390,19 +1478,21 @@ export default function Home() {
                           <span>Subtotal</span>
                           <span>{money(cartTotal)}</span>
                         </div>
+                        {DELIVERY_ENABLED ? (
                         <div>
                           <span>Delivery</span>
                           <span>{fulfil === "Delivery" ? money(DELIVERY_FEE) : "—"}</span>
                         </div>
+                        ) : null}
                         <div className="total">
                           <span>Total</span>
-                          <span>{money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
+                          <span>{money(cartTotal + deliveryFeeShown)}</span>
                         </div>
                       </div>
                       <div className="place-wrap">
                         {showDetails ? (
-                          <button type="button" className="btn-primary" onClick={placeOrder}>
-                            <span>Confirm Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
+                          <button type="button" className="btn-primary" onClick={placeOrder} disabled={paying}>
+                            <span>{paying ? "Processing payment…" : `Checkout — Pay & Confirm Order · ${money(cartTotal + deliveryFeeShown)}`}</span>
                           </button>
                         ) : (
                           <button
@@ -1413,7 +1503,7 @@ export default function Home() {
                               setShowDetails(true);
                             }}
                           >
-                            <span>Place Order · {money(cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0))}</span>
+                            <span>Go to Checkout · {money(cartTotal + deliveryFeeShown)}</span>
                           </button>
                         )}
                       </div>
