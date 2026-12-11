@@ -1248,19 +1248,6 @@ export default function Home() {
                   <button type="button" className="btn-primary" onClick={closeSheet}>
                     <span>Back to Home</span>
                   </button>
-{myOrders.length > 0 ? (
-  <div className="past-orders">
-  <h3>Your past orders</h3>
- {myOrders.map((o) => (
-   <div key={o.number} className="past-order">
-   <b>{o.number}</b> · {o.placedAt ? new Date(o.placedAt).toLocaleDateString() : ""} · {money(o.total)} <button type="button" className="btn-order" onClick={() => repeatOrder(o)}>Repeat order</button> · Confirmed
- {o.lines.map((l) => (
-   <div key={l.key}>{l.qty} × {l.label}</div>
-   ))}
-</div>
-  ))}
-</div>
-    ) : null}
                 </div>
               ) : (
                 <>
