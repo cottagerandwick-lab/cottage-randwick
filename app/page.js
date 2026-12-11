@@ -298,9 +298,9 @@ export default function Home() {
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [chatBadge, setChatBadge] = useState(false);
-  const [myOrders, setMyOrders] = useState([]);
+  const [myOrders, setMyOrders] = useState([]); const savedDetailsLoadedRef = useRef(false);
   useEffect(() => {
-    try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {}
+    try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {} if (!savedDetailsLoadedRef.current) { savedDetailsLoadedRef.current = true; try { const savedDetails = JSON.parse(localStorage.getItem("cottage-customer-details") || "null"); if (savedDetails) { if (savedDetails.name) setCustName(savedDetails.name); if (savedDetails.phone) setCustPhone(savedDetails.phone); if (savedDetails.email) setCustEmail(savedDetails.email); if (savedDetails.address) setCustAddress(savedDetails.address); if (["Dine-In", "Pickup", "Delivery"].includes(savedDetails.fulfil)) setFulfil(savedDetails.fulfil); } } catch (e) {} }
   }, [confirm]);
   // Table reservation — date, time (10 AM – 9:30 PM slots), guests, contact.
   const [resDate, setResDate] = useState("");
@@ -458,7 +458,7 @@ export default function Home() {
     setActiveNav("orders");
   };
 
-  /* Repeat a past order: put exactly those items back into the cart. */ const repeatOrder = (order) => { (order.lines || []).forEach((l) => { if (!l || !l.dish) return; addLine(l.dish, l.size || "", l.extras || [], l.qty || 1, l.unit, (l.key || "").endsWith("|combo")); }); setConfirm(null); showToast("Past order added to your cart."); }; const changeQty = useCallback((key, delta) => {
+  /* Repeat a past order: put exactly those items back into the cart. */ const repeatOrder = (order) => { const validLines = (order.lines || []).filter((l) => l && l.dish); if (!validLines.length) { showToast("This past order cannot be repeated."); return; } setCart([]); validLines.forEach((l) => { if (!l || !l.dish) return; addLine(l.dish, l.size || "", l.extras || [], l.qty || 1, l.unit, (l.key || "").endsWith("|combo")); }); setConfirm(null); if (["Dine-In", "Pickup", "Delivery"].includes(order.fulfil)) setFulfil(order.fulfil); if (order.name) setCustName(order.name); if (order.phone) setCustPhone(order.phone); if (order.email) setCustEmail(order.email); if (order.address) setCustAddress(order.address); setFormError(""); setSheet("orders"); setActiveNav("orders"); setShowDetails(true); showToast("Past order ready at checkout."); }; const changeQty = useCallback((key, delta) => {
     setCart((prev) =>
       prev.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0)
     );
@@ -532,7 +532,7 @@ export default function Home() {
       setFormError("Please enter your delivery address.");
       return;
     }
-    if (confirm && confirm.pending) return;
+    if (confirm && confirm.pending) return; try { localStorage.setItem("cottage-customer-details", JSON.stringify({ name, phone, email, address, fulfil })); } catch (e) {}
     setFormError("");
     const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
     const snapshot = cart;
@@ -577,10 +577,10 @@ export default function Home() {
       setMyOrders(mine.slice(0, 20));
     } catch (e) {}
     setCart([]);
-    setCustName("");
-    setCustPhone("");
-    setCustEmail("");
-    setCustAddress("");
+    /* keep customer details for next time */
+    /* keep customer details for next time */
+    /* keep customer details for next time */
+    /* keep customer details for next time */
     setShowDetails(false);
     setAddrOpen(false);
     setAddrSuggest([]);
