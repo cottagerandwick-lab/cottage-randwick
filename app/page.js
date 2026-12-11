@@ -297,6 +297,7 @@ export default function Home() {
   const [showDetails, setShowDetails] = useState(false); // Place Order first, then name/phone/email, then Confirm Order
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(null);
+  const [chatBadge, setChatBadge] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   useEffect(() => {
     try { setMyOrders(JSON.parse(localStorage.getItem("cottage-my-orders") || "[]")); } catch (e) {}
@@ -531,8 +532,13 @@ export default function Home() {
       setFormError("Please enter your delivery address.");
       return;
     }
+    if (confirm && confirm.pending) return;
     setFormError("");
     const total = cartTotal + (fulfil === "Delivery" ? DELIVERY_FEE : 0);
+    const snapshot = cart;
+    /* Instant banner: tick circle + confirmation show the moment Confirm
+       is tapped; the order number fills in when the save returns. */
+    setConfirm({ number: "…", lines: snapshot, fulfil, total, name, phone, email, address, pending: true });
     // Save the order to D1 when the Worker is configured (NEXT_PUBLIC_API_URL).
     // Until then the order is confirmed on screen only, as before.
     let number = `CR-${1000 + Math.floor(Math.random() * 9000)}`;
@@ -558,11 +564,12 @@ export default function Home() {
         if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Order could not be saved.");
         number = data.number || number;
       } catch (e) {
+        setConfirm(null);
         setFormError("Order could not be saved — please try again or call the store.");
         return;
       }
     }
-    setConfirm({ number, lines: cart, fulfil, total, name, phone, email, address }); if (apiUrl) { fetch(`${apiUrl.replace(/\/$/, "")}/api/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversationIdRef.current, name, phone, email, orderNumber: number, from: "bot", message: "Your order has been confirmed! Order ID: " + number + ". " + fulfil + " · Total " + money(total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon." }), }).catch(() => {}); }
+    setConfirm({ number, lines: snapshot, fulfil, total, name, phone, email, address, pending: false }); setChatBadge(true); if (apiUrl) { fetch(`${apiUrl.replace(/\/$/, "")}/api/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversationIdRef.current, name, phone, email, orderNumber: number, from: "bot", message: "Your order has been confirmed! Order ID: " + number + ". " + fulfil + " · Total " + money(total) + ". Thanks for ordering from Cottage Randwick — we'll have it ready for you soon." }), }).catch(() => {}); }
     try {
       const mine = JSON.parse(localStorage.getItem("cottage-my-orders") || "[]");
       mine.unshift({ number, lines: cart, fulfil, total, name, phone, email, address, placedAt: new Date().toISOString() });
@@ -653,6 +660,7 @@ export default function Home() {
     setDrawer(false);
     if (id === "chat") {
       setSheet(null);
+      setChatBadge(false);
       setChatOpen(true);
       setActiveNav("chat");
       return;
@@ -1035,6 +1043,7 @@ export default function Home() {
               <Icon name="chat" size={20} />
             </span>
             <span>Chat</span>
+            {chatBadge ? <span className="count">1</span> : null}
           </button>
         </nav>
 
@@ -1217,7 +1226,7 @@ export default function Home() {
               {confirm ? (
                 <div className="confirm">
                   <div className="tick">✓</div>
-                  <h2>Thank you, your order has been confirmed.</h2>
+                  <h2>Your order has been confirmed.</h2>
                   <p>
                     Order number <b style={{ color: "#fff" }}>{confirm.number}</b> · {confirm.fulfil}
                     <br />
