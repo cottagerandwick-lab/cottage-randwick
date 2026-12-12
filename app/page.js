@@ -1536,7 +1536,7 @@ export default function Home() {
                         ) : (
                           <button
                             type="button"
-                            className="btn-primary"
+                            className="btn-primary" disabled={!orderingOpen} style={orderingOpen ? undefined : { opacity: 0.5, cursor: "not-allowed" }}
                             onClick={() => {
                               setFormError("");
                               setShowDetails(true);
@@ -1548,7 +1548,7 @@ export default function Home() {
                       </div>
                     </>
                   ) : null}
-                  {myOrders.length > 0 ? (
+                  {myOrders.length > 0 && cart.length === 0 && !showDetails ? (
                     <div style={{ marginTop: 22 }}>
                       <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Your orders</h3>
                       {myOrders.map((o) => (
