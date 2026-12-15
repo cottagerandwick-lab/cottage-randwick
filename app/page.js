@@ -842,7 +842,7 @@ export default function Home() {
             <h1>
               Delicious Food
               <br />
-              <span>{DELIVERY_ENABLED ? "Delivered Fast!" : "Fresh &amp; Fast!"}</span>
+              <span>Fresh & Fast!</span>
             </h1>
             <p>
               Arabic shawarma, smashed burgers &amp; grilled favourites from our kitchen at{" "}
