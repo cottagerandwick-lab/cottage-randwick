@@ -1114,7 +1114,7 @@ export default function Home() {
             {STORE.phone} · {STORE.email}
             <br />
             Open {STORE.hoursLine} · Dine-in · Pickup{DELIVERY_ENABLED ? " · Delivery" : ""}
-          </footer>
+          <br /><a href="/resources" style={{ fontSize: 12, color: "#f97316", textDecoration: "none" }}>Resources</a></footer>
         </main>
 
         {/* Bottom nav — screenshot style, unique SVG icons */}
