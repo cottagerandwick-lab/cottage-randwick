@@ -11,6 +11,25 @@ export const metadata = {
   },
 };
 
+const restaurantSchema = {
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  name: "Cottage Randwick",
+  url: "https://cottage-randwick.pages.dev/",
+  telephone: "+61 2 9371 9312",
+  email: "cottagerandwick@gmail.com",
+  servesCuisine: ["Arabic", "Shawarma", "Burgers", "Pizza", "Grill"],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "136 Avoca Street",
+    addressLocality: "Randwick",
+    addressRegion: "NSW",
+    postalCode: "2031",
+    addressCountry: "AU",
+  },
+  openingHours: ["Su-Th 11:00-22:00", "Fr-Sa 11:00-00:00"],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
@@ -20,6 +39,10 @@ export default function RootLayout({ children }) {
         <link
           href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantSchema) }}
         />
       </head>
       <body>{children}</body>
