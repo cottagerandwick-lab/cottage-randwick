@@ -1,0 +1,42 @@
+# Cottage Randwick
+
+> Cottage Randwick is a shawarma, burgers and grill restaurant at 136 Avoca Street, Randwick NSW 2031, serving Arabic shawarma, smashed burgers, pizza and grilled favourites for dine-in and pickup.
+
+## About
+
+- Name: Cottage Randwick
+- Address: 136 Avoca Street, Randwick NSW 2031, Australia
+- Phone: +61 2 9371 9312
+- Email: cottagerandwick@gmail.com
+- Website: https://cottage-randwick.pages.dev/
+
+## Opening hours
+
+- Sunday to Thursday: 11:00am-10:00pm
+- Friday to Saturday: 11:00am-12:00am
+
+## Ordering and service
+
+- Pickup and dine-in only.
+- Delivery is not available. Cottage Randwick does not offer delivery.
+- Order online for pickup, or call +61 2 9371 9312.
+- Current menu items and prices are listed on the website.
+
+## Menu categories
+
+- Burgers
+- Pizza
+- Shawarma
+- Rolls
+- Plates
+- Fries
+- Shakes
+- Desserts
+- Salads
+- Dips
+
+## Links
+
+- [Website and online pickup ordering](https://cottage-randwick.pages.dev/)
+- [Resources and other projects](https://cottage-randwick.pages.dev/resources)
+- [Directions](https://www.google.com/maps/search/?api=1&query=Cottage+Randwick+136+Avoca+Street+Randwick+NSW+2031)
