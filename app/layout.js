@@ -15,7 +15,7 @@ const restaurantSchema = {
   "@context": "https://schema.org",
   "@type": "Restaurant",
   name: "Cottage Randwick",
-  url: "https://cottage-randwick.pages.dev/",
+  url: "https://cottagerandwick.com.au/",
   telephone: "+61 2 9371 9312",
   email: "cottagerandwick@gmail.com",
   servesCuisine: ["Arabic", "Shawarma", "Burgers", "Pizza", "Grill"],
@@ -27,7 +27,7 @@ const restaurantSchema = {
     postalCode: "2031",
     addressCountry: "AU",
   },
-  openingHours: ["Su-Th 11:00-22:00", "Fr-Sa 11:00-00:00"],
+  openingHours: ["Mo-Su 10:00-22:00"],
 };
 
 export default function RootLayout({ children }) {
