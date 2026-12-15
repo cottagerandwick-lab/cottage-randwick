@@ -22,6 +22,12 @@ const PROJECTS = [
     url: "https://www.thebraingames.online",
     label: "thebraingames.online",
   },
+  {
+    name: "Muhammad Faraz Hussain — Portfolio",
+    description: "The web development portfolio of Muhammad Faraz Hussain.",
+    url: "https://muhammadfarazhussain.me",
+    label: "muhammadfarazhussain.me",
+  },
 ];
 
 export default function ResourcesPage() {
